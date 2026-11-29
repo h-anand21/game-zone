@@ -23,7 +23,7 @@ import { BOOSTER_PRICES, WORM_SKINS } from './skins';
 import { WormHaptics } from './haptics';
 import { WormSound } from './sound';
 import { ArenaSvgView } from './components/ArenaSvgView';
-import { ArenaHud } from './components/ArenaHud';
+import { ArenaHud, ArenaJoystickOverlay } from './components/ArenaHud';
 import {
   WormHubModal,
   WormGameOverModal,
@@ -76,6 +76,8 @@ export const SnakeGame: React.FC<SnakeProps> = ({
   const [arenaState, setArenaState] = useState<ArenaState>(() =>
     createArenaState('infinity', 'violet', 'You')
   );
+  // Throttled HUD snapshot updated at 4Hz (every 250ms) + discrete events
+  const [hudState, setHudState] = useState<ArenaState>(arenaState);
 
   // Floating Joystick & Sprint State
   const [joyOrigin, setJoyOrigin] = useState<Vec2 | null>(null);
@@ -85,6 +87,7 @@ export const SnakeGame: React.FC<SnakeProps> = ({
   // Mutable simulation refs accessed ONLY inside effects & event callbacks
   const simRef = useRef<ArenaState>(arenaState);
   const coinsCommittedRef = useRef<number>(0);
+  const hudSyncTsRef = useRef<number>(0);
   const saveRef = useRef<PersistentWormSave>(saveData);
 
   useEffect(() => {
@@ -123,7 +126,9 @@ export const SnakeGame: React.FC<SnakeProps> = ({
       const fresh = createArenaState(chosenMode, chosenSkin, 'You');
       simRef.current = fresh;
       coinsCommittedRef.current = 0;
+      hudSyncTsRef.current = 0;
       setArenaState(fresh);
+      setHudState(fresh);
       setIsSprintHeld(false);
       setJoyOrigin(null);
       setJoyKnob(null);
@@ -151,6 +156,16 @@ export const SnakeGame: React.FC<SnakeProps> = ({
       const stepRes = stepArenaTick(simRef.current, dtMs);
       simRef.current = stepRes.nextState;
       setArenaState(stepRes.nextState);
+
+      // Update leaderboard + radar minimap + chest HUD at 4Hz (every 250ms) or on major state changes
+      if (
+        ts - hudSyncTsRef.current >= 250 ||
+        stepRes.chestUnlocked ||
+        stepRes.nextState.gameOver
+      ) {
+        hudSyncTsRef.current = ts;
+        setHudState(stepRes.nextState);
+      }
 
       // Persist newly earned coins & record milestones dynamically
       const totalEarned = stepRes.nextState.coinsCollectedThisRun;
@@ -287,6 +302,7 @@ export const SnakeGame: React.FC<SnakeProps> = ({
       if (simRef.current.boosters[propKey] > 0) return;
 
       simRef.current.boosters[propKey] = msMap[type];
+      setHudState({ ...simRef.current });
       WormHaptics.boosterActivated();
       WormSound.playBooster();
 
@@ -348,12 +364,14 @@ export const SnakeGame: React.FC<SnakeProps> = ({
     });
   };
 
+  const handlePausePress = useCallback(() => setIsLocalPaused(true), []);
+
   const cameraZoom = computeCameraZoom(
     arenaState.player.weight,
     arenaState.boosters.scopeMs > 0
   );
 
-  const leaderboard = useMemo(() => computeArenaLeaderboard(arenaState, 8), [arenaState]);
+  const leaderboard = useMemo(() => computeArenaLeaderboard(hudState, 8), [hudState]);
 
   return (
     <View style={styles.root}>
@@ -369,22 +387,23 @@ export const SnakeGame: React.FC<SnakeProps> = ({
         />
       </View>
 
-      {/* Live Arena HUD Overlay (Leaderboard, Chest Goal, Coins, Minimap, Boosters, Joystick) */}
+      {/* Isolated Floating Analog Joystick (zero coupling to leaderboard/minimap HUD) */}
+      {!showHub && <ArenaJoystickOverlay joyOrigin={joyOrigin} joyKnob={joyKnob} />}
+
+      {/* Live Arena HUD Overlay (Throttled at 4Hz: Leaderboard, Chest Goal, Coins, Minimap, Boosters) */}
       {!showHub && (
         <ArenaHud
-          state={arenaState}
+          state={hudState}
           totalCoins={saveData.coins}
           totalArenaCount={leaderboard.totalArenaCount}
           topEntries={leaderboard.topEntries}
           playerEntry={leaderboard.playerEntry}
           boosterInventory={saveData.boosterInventory}
-          joyOrigin={joyOrigin}
-          joyKnob={joyKnob}
           isBoostingPressed={isSprintHeld}
           onActivateBooster={handleActivateBooster}
           onBoostStart={handleBoostStart}
           onBoostEnd={handleBoostEnd}
-          onPausePress={() => setIsLocalPaused(true)}
+          onPausePress={handlePausePress}
         />
       )}
 
