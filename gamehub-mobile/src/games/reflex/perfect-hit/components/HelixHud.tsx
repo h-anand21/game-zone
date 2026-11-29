@@ -13,10 +13,15 @@ import {
   HelixPaletteIcon,
   HelixCoinIcon,
 } from './HelixIcons';
-import type { HelixGameState } from '../types';
 
 interface HelixHudProps {
-  state: HelixGameState;
+  levelNumber: number;
+  ringsCleared: number;
+  totalPassableRings: number;
+  score: number;
+  isFireball: boolean;
+  calloutText: string | null;
+  calloutBonus: number;
   totalCoins: number;
   onExit: () => void;
   onOpenLevels: () => void;
@@ -24,122 +29,132 @@ interface HelixHudProps {
   onOpenPause: () => void;
 }
 
-export const HelixHud: React.FC<HelixHudProps> = ({
-  state,
-  totalCoins,
-  onExit,
-  onOpenLevels,
-  onOpenShop,
-  onOpenPause,
-}) => {
-  const insets = useSafeAreaInsets();
-  const progress = Math.min(
-    1,
-    state.ringsCleared / Math.max(1, state.totalPassableRings)
-  );
+export const HelixHud: React.FC<HelixHudProps> = React.memo(
+  ({
+    levelNumber,
+    ringsCleared,
+    totalPassableRings,
+    score,
+    isFireball,
+    calloutText,
+    calloutBonus,
+    totalCoins,
+    onExit,
+    onOpenLevels,
+    onOpenShop,
+    onOpenPause,
+  }) => {
+    const insets = useSafeAreaInsets();
+    const progress = Math.min(
+      1,
+      ringsCleared / Math.max(1, totalPassableRings)
+    );
 
-  return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.overlay, { paddingTop: Math.max(10, insets.top + 6) }]}
-    >
-      {/* 1. TOP CONTROL + LEVEL PROGRESS BAR ROW */}
-      <View pointerEvents="box-none" style={styles.topRow}>
-        <View style={styles.leftControls}>
-          <Pressable
-            onPress={onExit}
-            hitSlop={10}
-            style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
-          >
-            <HelixBackIcon size={18} />
-          </Pressable>
-
-          <View style={styles.coinChip} pointerEvents="none">
-            <HelixCoinIcon size={14} />
-            <Text style={styles.coinText}>{totalCoins.toLocaleString()}</Text>
-          </View>
-        </View>
-
-        {/* Screenshot-Matched "(1) ===== (2)" Interactive Progress Pill */}
-        <Pressable
-          onPress={onOpenLevels}
-          style={({ pressed }) => [styles.levelBarWrap, pressed && styles.pressed]}
-        >
-          <View style={styles.levelCircleCurrent}>
-            <Text style={styles.levelCircleCurrentText}>{state.levelNumber}</Text>
-          </View>
-
-          <View style={styles.levelBarTrack}>
-            <View
-              style={[
-                styles.levelBarFill,
-                { width: `${Math.max(4, Math.round(progress * 100))}%` },
-              ]}
-            />
-          </View>
-
-          <View style={styles.levelCircleNext}>
-            <Text style={styles.levelCircleNextText}>{state.levelNumber + 1}</Text>
-          </View>
-        </Pressable>
-
-        <View style={styles.rightControls}>
-          <Pressable
-            onPress={onOpenShop}
-            hitSlop={10}
-            style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
-          >
-            <HelixPaletteIcon size={19} />
-          </Pressable>
-
-          <Pressable
-            onPress={onOpenPause}
-            hitSlop={10}
-            style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
-          >
-            <HelixGearIcon size={19} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* 2. GIANT CENTER SCORE + LIME "+COMBO" + AMAZING CALLOUT */}
-      <View pointerEvents="none" style={styles.scoreSection}>
-        <Text style={styles.bigScoreText}>{state.score.toLocaleString()}</Text>
-
-        {state.callout && (
-          <View style={styles.calloutStack}>
-            {state.callout.bonusPoints > 0 && (
-              <Text style={styles.limeBonusText}>
-                +{state.callout.bonusPoints}
-              </Text>
-            )}
-            <Text
-              style={[
-                styles.calloutTitle,
-                state.isFireball && styles.fireballBannerText,
-              ]}
+    return (
+      <View
+        pointerEvents="box-none"
+        style={[styles.overlay, { paddingTop: Math.max(10, insets.top + 6) }]}
+      >
+        {/* 1. TOP CONTROL + LEVEL PROGRESS BAR ROW */}
+        <View pointerEvents="box-none" style={styles.topRow}>
+          <View style={styles.leftControls}>
+            <Pressable
+              onPress={onExit}
+              hitSlop={10}
+              style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
             >
-              {state.callout.text}
-            </Text>
+              <HelixBackIcon size={18} />
+            </Pressable>
+
+            <View style={styles.coinChip} pointerEvents="none">
+              <HelixCoinIcon size={14} />
+              <Text style={styles.coinText}>{totalCoins.toLocaleString()}</Text>
+            </View>
           </View>
-        )}
 
-        {!state.callout && state.isFireball && (
-          <Text style={styles.fireballBannerText}>GO FAST!</Text>
-        )}
-      </View>
+          {/* Screenshot-Matched "(1) ===== (2)" Interactive Progress Pill */}
+          <Pressable
+            onPress={onOpenLevels}
+            style={({ pressed }) => [styles.levelBarWrap, pressed && styles.pressed]}
+          >
+            <View style={styles.levelCircleCurrent}>
+              <Text style={styles.levelCircleCurrentText}>{levelNumber}</Text>
+            </View>
 
-      {/* 3. BOTTOM SWIPE PROMPT (DISAPPEARS AUTOMATICALLY AFTER PROGRESS) */}
-      {state.ringsCleared === 0 && state.levelNumber === 1 && (
-        <View pointerEvents="none" style={[styles.hintFooter, { paddingBottom: Math.max(20, insets.bottom + 10) }]}>
-          <View style={styles.hintPill}>
-            <Text style={styles.hintText}>Swipe Left / Right to Spin Tower</Text>
+            <View style={styles.levelBarTrack}>
+              <View
+                style={[
+                  styles.levelBarFill,
+                  { width: `${Math.max(4, Math.round(progress * 100))}%` },
+                ]}
+              />
+            </View>
+
+            <View style={styles.levelCircleNext}>
+              <Text style={styles.levelCircleNextText}>{levelNumber + 1}</Text>
+            </View>
+          </Pressable>
+
+          <View style={styles.rightControls}>
+            <Pressable
+              onPress={onOpenShop}
+              hitSlop={10}
+              style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
+            >
+              <HelixPaletteIcon size={19} />
+            </Pressable>
+
+            <Pressable
+              onPress={onOpenPause}
+              hitSlop={10}
+              style={({ pressed }) => [styles.circleBtn, pressed && styles.pressed]}
+            >
+              <HelixGearIcon size={19} />
+            </Pressable>
           </View>
         </View>
-      )}
-    </View>
-  );
-};
+
+        {/* 2. GIANT CENTER SCORE + LIME "+COMBO" + AMAZING CALLOUT */}
+        <View pointerEvents="none" style={styles.scoreSection}>
+          <Text style={styles.bigScoreText}>{score.toLocaleString()}</Text>
+
+          {calloutText && (
+            <View style={styles.calloutStack}>
+              {calloutBonus > 0 && (
+                <Text style={styles.limeBonusText}>
+                  +{calloutBonus}
+                </Text>
+              )}
+              <Text
+                style={[
+                  styles.calloutTitle,
+                  isFireball && styles.fireballBannerText,
+                ]}
+              >
+                {calloutText}
+              </Text>
+            </View>
+          )}
+
+          {!calloutText && isFireball && (
+            <Text style={styles.fireballBannerText}>GO FAST!</Text>
+          )}
+        </View>
+
+        {/* 3. BOTTOM SWIPE PROMPT (DISAPPEARS AUTOMATICALLY AFTER PROGRESS) */}
+        {ringsCleared === 0 && levelNumber === 1 && (
+          <View pointerEvents="none" style={[styles.hintFooter, { paddingBottom: Math.max(20, insets.bottom + 10) }]}>
+            <View style={styles.hintPill}>
+              <Text style={styles.hintText}>Swipe Left / Right to Spin Tower</Text>
+            </View>
+          </View>
+        )}
+      </View>
+    );
+  }
+);
+
+HelixHud.displayName = 'HelixHud';
 
 const styles = StyleSheet.create({
   overlay: {

@@ -25,6 +25,23 @@ import { BALL_RADIUS } from '../logic';
 import { BALL_SKINS, HELIX_THEMES } from '../themes';
 import type { BallSkinId, HelixGameState, HelixRing, HelixSectorType } from '../types';
 
+function buildCircleSubpath(cx: number, cy: number, r: number): string {
+  const xL = (cx - r).toFixed(1);
+  const xR = (cx + r).toFixed(1);
+  const cyS = cy.toFixed(1);
+  const rS = r.toFixed(1);
+  return `M ${xL} ${cyS} A ${rS} ${rS} 0 1 0 ${xR} ${cyS} A ${rS} ${rS} 0 1 0 ${xL} ${cyS} Z`;
+}
+
+function buildEllipseSubpath(cx: number, cy: number, rx: number, ry: number): string {
+  const xL = (cx - rx).toFixed(1);
+  const xR = (cx + rx).toFixed(1);
+  const cyS = cy.toFixed(1);
+  const rxS = rx.toFixed(1);
+  const ryS = ry.toFixed(1);
+  return `M ${xL} ${cyS} A ${rxS} ${ryS} 0 1 0 ${xR} ${cyS} A ${rxS} ${ryS} 0 1 0 ${xL} ${cyS} Z`;
+}
+
 interface HelixTowerSvgProps {
   state: HelixGameState;
   width: number;
@@ -232,301 +249,300 @@ const BallOrbNode: React.FC<{
   );
 };
 
-export const HelixTowerSvg: React.FC<HelixTowerSvgProps> = ({
-  state,
-  width,
-  height,
-}) => {
-  const theme = HELIX_THEMES[state.themeId] || HELIX_THEMES.watermelon;
-  const cx = width / 2;
-  const ballScreenY = height * 0.36;
-  const worldToScreenY = (yWorld: number) => ballScreenY + (yWorld - state.cameraY);
+export const HelixTowerSvg: React.FC<HelixTowerSvgProps> = React.memo(
+  ({ state, width, height }) => {
+    const theme = HELIX_THEMES[state.themeId] || HELIX_THEMES.watermelon;
+    const cx = width / 2;
+    const ballScreenY = height * 0.36;
+    const worldToScreenY = (yWorld: number) => ballScreenY + (yWorld - state.cameraY);
 
-  // Build visible rings plus final checkered Finish Platform
-  const visibleRings: HelixRing[] = [];
-  for (let i = state.rings.length - 1; i >= 0; i--) {
-    const r = state.rings[i];
-    if (r.shattered) continue;
-    const sy = worldToScreenY(r.yWorld);
-    if (sy > -85 && sy < height + 90) {
-      visibleRings.push(r);
+    // Build visible rings plus final checkered Finish Platform
+    const visibleRings: HelixRing[] = [];
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const r = state.rings[i];
+      if (r.shattered) continue;
+      const sy = worldToScreenY(r.yWorld);
+      if (sy > -85 && sy < height + 90) {
+        visibleRings.push(r);
+      }
     }
-  }
-  const finishScreenY = worldToScreenY(state.finishY);
-  const showFinishRing = finishScreenY > -70 && finishScreenY < height + 85;
+    const finishScreenY = worldToScreenY(state.finishY);
+    const showFinishRing = finishScreenY > -70 && finishScreenY < height + 85;
 
-  const renderHalfRings = (isFrontPass: boolean) => {
-    const nodes: React.ReactNode[] = [];
+    // Consolidated compound path buckets (drops ~330 SVG nodes per frame -> ~14 Paths)
+    const renderHalfRingsBatched = (isFrontPass: boolean) => {
+      const finGoldTop: string[] = [];
+      const finWhiteTop: string[] = [];
+      const finGoldSkirt: string[] = [];
+      const finWhiteSkirt: string[] = [];
 
-    // Checkered Finish Platform at tower bottom
-    if (showFinishRing) {
-      for (let s = 0; s < SECTORS_PER_RING; s++) {
-        const a0 = s * SECTOR_ANGLE_RAD + state.towerAngle;
-        const a1 = a0 + SECTOR_ANGLE_RAD;
-        const subArcs = splitArcFrontBack(a0, a1);
-        for (let k = 0; k < subArcs.length; k++) {
-          const seg = subArcs[k];
-          if (seg.isFront !== isFrontPass) continue;
+      if (showFinishRing) {
+        for (let s = 0; s < SECTORS_PER_RING; s++) {
+          const a0 = s * SECTOR_ANGLE_RAD + state.towerAngle;
+          const a1 = a0 + SECTOR_ANGLE_RAD;
+          const subArcs = splitArcFrontBack(a0, a1);
           const isGold = s % 2 === 0;
-          nodes.push(
-            <G key={`fin-${s}-${k}-${isFrontPass}`}>
-              <Path
-                d={buildWedgeTopPath(cx, finishScreenY, PLATFORM_IN, PLATFORM_OUT, seg.a0, seg.a1)}
-                fill={isGold ? '#FACC15' : '#FFFFFF'}
-                stroke="#451A03"
-                strokeWidth={0.7}
-              />
-              {isFrontPass && (
-                <Path
-                  d={buildOuterSkirtPath(cx, finishScreenY, PLATFORM_OUT, seg.a0, seg.a1)}
-                  fill={isGold ? '#B45309' : '#CBD5E1'}
-                />
-              )}
-            </G>
-          );
-        }
-      }
-    }
-
-    for (const ring of visibleRings) {
-      const sy = worldToScreenY(ring.yWorld);
-      const totalSpin = state.towerAngle + ring.spinOffset;
-
-      for (let s = 0; s < SECTORS_PER_RING; s++) {
-        const sType: HelixSectorType = ring.sectors[s];
-        if (sType === 'empty') continue;
-
-        const a0 = s * SECTOR_ANGLE_RAD + totalSpin;
-        const a1 = a0 + SECTOR_ANGLE_RAD;
-        const prevEmpty = ring.sectors[(s - 1 + SECTORS_PER_RING) % SECTORS_PER_RING] === 'empty';
-        const nextEmpty = ring.sectors[(s + 1) % SECTORS_PER_RING] === 'empty';
-
-        const isDanger = sType === 'danger';
-        const topColor = isDanger ? theme.dangerTop : theme.safeTop;
-        const sideColor = isDanger ? theme.dangerSide : theme.safeSide;
-
-        const subArcs = splitArcFrontBack(a0, a1);
-        for (let k = 0; k < subArcs.length; k++) {
-          const seg = subArcs[k];
-          if (seg.isFront !== isFrontPass) continue;
-          const midA = (seg.a0 + seg.a1) / 2;
-
-          nodes.push(
-            <G key={`r-${ring.index}-${s}-${k}`}>
-              {/* Exposed gap edge 3D cross-sections */}
-              {isFrontPass && prevEmpty && k === 0 && (
-                <Path d={buildRadialCapPath(cx, sy, seg.a0)} fill={sideColor} />
-              )}
-              {isFrontPass && nextEmpty && k === subArcs.length - 1 && (
-                <Path d={buildRadialCapPath(cx, sy, seg.a1)} fill={sideColor} />
-              )}
-
-              {/* Outer vertical 3D skirt */}
-              {isFrontPass && (
-                <Path
-                  d={buildOuterSkirtPath(cx, sy, PLATFORM_OUT, seg.a0, seg.a1)}
-                  fill={sideColor}
-                />
-              )}
-
-              {/* Top wedge surface */}
-              <Path
-                d={buildWedgeTopPath(cx, sy, PLATFORM_IN, PLATFORM_OUT, seg.a0, seg.a1)}
-                fill={topColor}
-                stroke={theme.safeRim}
-                strokeWidth={0.35}
-              />
-
-              {/* Watermelon Pith Rim + Seeds on Safe Sectors */}
-              {theme.isWatermelon && !isDanger && (
-                <G>
-                  <Path
-                    d={buildWedgeTopPath(
-                      cx,
-                      sy,
-                      PLATFORM_OUT - 9,
-                      PLATFORM_OUT,
-                      seg.a0,
-                      seg.a1
-                    )}
-                    fill="#F8FAFC"
-                  />
-                  <Circle
-                    cx={cx + 86 * Math.cos(midA)}
-                    cy={sy + 86 * TILT_RATIO * Math.sin(midA)}
-                    r={1.9}
-                    fill="#0F172A"
-                  />
-                </G>
-              )}
-
-              {/* Raised 3D Conical Danger Spikes / Bumps (Screenshots 2 & 3) */}
-              {theme.hasDangerSpikes && isDanger && isFrontPass && (
-                <Polygon
-                  points={`${(cx + 88 * Math.cos(midA)).toFixed(1)},${(
-                    sy +
-                    88 * TILT_RATIO * Math.sin(midA) -
-                    11
-                  ).toFixed(1)} ${(cx + 88 * Math.cos(midA) - 6).toFixed(1)},${(
-                    sy +
-                    88 * TILT_RATIO * Math.sin(midA) +
-                    2
-                  ).toFixed(1)} ${(cx + 88 * Math.cos(midA) + 6).toFixed(1)},${(
-                    sy +
-                    88 * TILT_RATIO * Math.sin(midA) +
-                    2
-                  ).toFixed(1)}`}
-                  fill={theme.dangerTop}
-                  stroke={theme.dangerSide}
-                  strokeWidth={1}
-                />
-              )}
-            </G>
-          );
+          for (let k = 0; k < subArcs.length; k++) {
+            const seg = subArcs[k];
+            if (seg.isFront !== isFrontPass) continue;
+            const topD = buildWedgeTopPath(cx, finishScreenY, PLATFORM_IN, PLATFORM_OUT, seg.a0, seg.a1);
+            if (isGold) {
+              finGoldTop.push(topD);
+            } else {
+              finWhiteTop.push(topD);
+            }
+            if (isFrontPass) {
+              const skirtD = buildOuterSkirtPath(cx, finishScreenY, PLATFORM_OUT, seg.a0, seg.a1);
+              if (isGold) {
+                finGoldSkirt.push(skirtD);
+              } else {
+                finWhiteSkirt.push(skirtD);
+              }
+            }
+          }
         }
       }
 
-      // Sticky Paint Splatter Decals stuck on front wedges
-      if (isFrontPass) {
-        for (const dec of ring.decals) {
-          const decA = dec.localAngle + totalSpin;
-          if (Math.sin(decA) < 0) continue;
-          const dr = PLATFORM_IN + (PLATFORM_OUT - PLATFORM_IN) * dec.radialFraction;
-          const dx = cx + dr * Math.cos(decA);
-          const dy = sy + dr * TILT_RATIO * Math.sin(decA);
-          nodes.push(
-            <Ellipse
-              key={dec.id}
-              cx={dx}
-              cy={dy}
-              rx={dec.size}
-              ry={dec.size * 0.44}
-              fill={dec.color}
-              opacity={0.82}
-            />
-          );
+      const radialSafe: string[] = [];
+      const radialDanger: string[] = [];
+      const skirtSafe: string[] = [];
+      const skirtDanger: string[] = [];
+      const topSafe: string[] = [];
+      const topDanger: string[] = [];
+      const watermelonRim: string[] = [];
+      const watermelonSeeds: string[] = [];
+      const dangerSpikes: string[] = [];
+      const decalBuckets = new Map<string, string[]>();
+
+      for (let ri = 0; ri < visibleRings.length; ri++) {
+        const ring = visibleRings[ri];
+        const sy = worldToScreenY(ring.yWorld);
+        const totalSpin = state.towerAngle + ring.spinOffset;
+
+        for (let s = 0; s < SECTORS_PER_RING; s++) {
+          const sType: HelixSectorType = ring.sectors[s];
+          if (sType === 'empty') continue;
+
+          const a0 = s * SECTOR_ANGLE_RAD + totalSpin;
+          const a1 = a0 + SECTOR_ANGLE_RAD;
+          const prevEmpty = ring.sectors[(s - 1 + SECTORS_PER_RING) % SECTORS_PER_RING] === 'empty';
+          const nextEmpty = ring.sectors[(s + 1) % SECTORS_PER_RING] === 'empty';
+          const isDanger = sType === 'danger';
+
+          const subArcs = splitArcFrontBack(a0, a1);
+          for (let k = 0; k < subArcs.length; k++) {
+            const seg = subArcs[k];
+            if (seg.isFront !== isFrontPass) continue;
+            const midA = (seg.a0 + seg.a1) / 2;
+
+            if (isFrontPass) {
+              if (prevEmpty && k === 0) {
+                (isDanger ? radialDanger : radialSafe).push(buildRadialCapPath(cx, sy, seg.a0));
+              }
+              if (nextEmpty && k === subArcs.length - 1) {
+                (isDanger ? radialDanger : radialSafe).push(buildRadialCapPath(cx, sy, seg.a1));
+              }
+              (isDanger ? skirtDanger : skirtSafe).push(buildOuterSkirtPath(cx, sy, PLATFORM_OUT, seg.a0, seg.a1));
+            }
+
+            (isDanger ? topDanger : topSafe).push(
+              buildWedgeTopPath(cx, sy, PLATFORM_IN, PLATFORM_OUT, seg.a0, seg.a1)
+            );
+
+            if (theme.isWatermelon && !isDanger) {
+              watermelonRim.push(
+                buildWedgeTopPath(cx, sy, PLATFORM_OUT - 9, PLATFORM_OUT, seg.a0, seg.a1)
+              );
+              watermelonSeeds.push(
+                buildCircleSubpath(
+                  cx + 86 * Math.cos(midA),
+                  sy + 86 * TILT_RATIO * Math.sin(midA),
+                  1.9
+                )
+              );
+            }
+
+            if (theme.hasDangerSpikes && isDanger && isFrontPass) {
+              const sx = cx + 88 * Math.cos(midA);
+              const syMid = sy + 88 * TILT_RATIO * Math.sin(midA);
+              dangerSpikes.push(
+                `M ${sx.toFixed(1)} ${(syMid - 11).toFixed(1)} L ${(sx - 6).toFixed(1)} ${(
+                  syMid + 2
+                ).toFixed(1)} L ${(sx + 6).toFixed(1)} ${(syMid + 2).toFixed(1)} Z`
+              );
+            }
+          }
+        }
+
+        if (isFrontPass && ring.decals.length > 0) {
+          for (let di = 0; di < ring.decals.length; di++) {
+            const dec = ring.decals[di];
+            const decA = dec.localAngle + totalSpin;
+            if (Math.sin(decA) < 0) continue;
+            const dr = PLATFORM_IN + (PLATFORM_OUT - PLATFORM_IN) * dec.radialFraction;
+            const dx = cx + dr * Math.cos(decA);
+            const dy = sy + dr * TILT_RATIO * Math.sin(decA);
+            let bucket = decalBuckets.get(dec.color);
+            if (!bucket) {
+              bucket = [];
+              decalBuckets.set(dec.color, bucket);
+            }
+            bucket.push(buildEllipseSubpath(dx, dy, dec.size, dec.size * 0.44));
+          }
         }
       }
-    }
 
-    return nodes;
-  };
-
-  const ballScreenPos = worldToScreenY(state.ballY);
-
-  return (
-    <View style={[styles.root, { width, height }]} pointerEvents="none">
-      <Svg width={width} height={height}>
-        <Defs>
-          <SvgLinearGradient id="hx-bg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={theme.bgGradient[0]} />
-            <Stop offset="100%" stopColor={theme.bgGradient[1]} />
-          </SvgLinearGradient>
-
-          <SvgLinearGradient id="hx-col" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0%" stopColor={theme.columnLight} />
-            <Stop offset="55%" stopColor={theme.columnMid} />
-            <Stop offset="100%" stopColor={theme.columnDark} />
-          </SvgLinearGradient>
-
-          {Object.values(BALL_SKINS).map((sk) => (
-            <RadialGradient key={sk.id} id={`hx-ball-${sk.id}`} cx="34%" cy="28%" r="72%">
-              <Stop offset="0%" stopColor={sk.highlight} />
-              <Stop offset="55%" stopColor={sk.primary} />
-              <Stop offset="100%" stopColor={sk.shadow} />
-            </RadialGradient>
+      const passKey = isFrontPass ? 'front' : 'back';
+      return (
+        <G key={`pass-${passKey}`}>
+          {radialSafe.length > 0 && <Path d={radialSafe.join(' ')} fill={theme.safeSide} />}
+          {radialDanger.length > 0 && <Path d={radialDanger.join(' ')} fill={theme.dangerSide} />}
+          {finGoldSkirt.length > 0 && <Path d={finGoldSkirt.join(' ')} fill="#B45309" />}
+          {finWhiteSkirt.length > 0 && <Path d={finWhiteSkirt.join(' ')} fill="#CBD5E1" />}
+          {finGoldTop.length > 0 && (
+            <Path d={finGoldTop.join(' ')} fill="#FACC15" stroke="#451A03" strokeWidth={0.7} />
+          )}
+          {finWhiteTop.length > 0 && (
+            <Path d={finWhiteTop.join(' ')} fill="#FFFFFF" stroke="#451A03" strokeWidth={0.7} />
+          )}
+          {skirtSafe.length > 0 && <Path d={skirtSafe.join(' ')} fill={theme.safeSide} />}
+          {skirtDanger.length > 0 && <Path d={skirtDanger.join(' ')} fill={theme.dangerSide} />}
+          {topSafe.length > 0 && (
+            <Path d={topSafe.join(' ')} fill={theme.safeTop} stroke={theme.safeRim} strokeWidth={0.35} />
+          )}
+          {topDanger.length > 0 && (
+            <Path d={topDanger.join(' ')} fill={theme.dangerTop} stroke={theme.safeRim} strokeWidth={0.35} />
+          )}
+          {watermelonRim.length > 0 && <Path d={watermelonRim.join(' ')} fill="#F8FAFC" />}
+          {watermelonSeeds.length > 0 && <Path d={watermelonSeeds.join(' ')} fill="#0F172A" />}
+          {dangerSpikes.length > 0 && (
+            <Path d={dangerSpikes.join(' ')} fill={theme.dangerTop} stroke={theme.dangerSide} strokeWidth={1} />
+          )}
+          {Array.from(decalBuckets.entries()).map(([color, paths]) => (
+            <Path key={`dec-${color}`} d={paths.join(' ')} fill={color} opacity={0.82} />
           ))}
-        </Defs>
+        </G>
+      );
+    };
 
-        {/* Backdrop */}
-        <Rect x={0} y={0} width={width} height={height} fill="url(#hx-bg)" />
+    const ballScreenPos = worldToScreenY(state.ballY);
 
-        {/* PASS 1: Back Halves of Tower Rings (Occluded cleanly behind Cylinder) */}
-        {renderHalfRings(false)}
+    return (
+      <View style={[styles.root, { width, height }]} pointerEvents="none">
+        <Svg width={width} height={height}>
+          <Defs>
+            <SvgLinearGradient id="hx-bg" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor={theme.bgGradient[0]} />
+              <Stop offset="100%" stopColor={theme.bgGradient[1]} />
+            </SvgLinearGradient>
 
-        {/* PASS 2: Central Vertical 3D Shaded Helix Column */}
-        <Rect
-          x={cx - COL_RADIUS}
-          y={0}
-          width={COL_RADIUS * 2}
-          height={height}
-          fill="url(#hx-col)"
-        />
-        <Rect
-          x={cx - COL_RADIUS + 4}
-          y={0}
-          width={8}
-          height={height}
-          fill="rgba(255,255,255,0.22)"
-        />
+            <SvgLinearGradient id="hx-col" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0%" stopColor={theme.columnLight} />
+              <Stop offset="55%" stopColor={theme.columnMid} />
+              <Stop offset="100%" stopColor={theme.columnDark} />
+            </SvgLinearGradient>
 
-        {/* PASS 3: Front Halves + 3D Extruded Skirts + Spikes + Paint Decals */}
-        {renderHalfRings(true)}
+            {Object.values(BALL_SKINS).map((sk) => (
+              <RadialGradient key={sk.id} id={`hx-ball-${sk.id}`} cx="34%" cy="28%" r="72%">
+                <Stop offset="0%" stopColor={sk.highlight} />
+                <Stop offset="55%" stopColor={sk.primary} />
+                <Stop offset="100%" stopColor={sk.shadow} />
+              </RadialGradient>
+            ))}
+          </Defs>
 
-        {/* Rising Paint / Fireball Trail behind Falling Ball */}
-        {state.trailDots.map((td) => {
-          const alpha = Math.max(0, (1 - td.ageMs / 360) * 0.65);
-          const ty = worldToScreenY(td.yWorld);
-          return (
-            <Ellipse
-              key={td.id}
-              cx={cx + td.dx}
-              cy={ty}
-              rx={td.radius * (state.isFireball ? 1.45 : 1)}
-              ry={td.radius * 0.55}
-              fill={state.isFireball ? '#EF4444' : theme.splashColor}
-              opacity={alpha}
-            />
-          );
-        })}
+          {/* Backdrop */}
+          <Rect x={0} y={0} width={width} height={height} fill="url(#hx-bg)" />
 
-        {/* Bouncing Ball + Squash & Stretch + Fireball Glow */}
-        <BallOrbNode
-          cx={cx}
-          cy={ballScreenPos}
-          squash={state.squash}
-          skinId={state.skinId}
-          isFireball={state.isFireball}
-        />
+          {/* PASS 1: Batched Back Halves of Tower Rings */}
+          {renderHalfRingsBatched(false)}
 
-        {/* PASS 4: Flying Shattered 3D Wedge Fragments */}
-        {state.shatteredWedges.map((w) => {
-          const wy = worldToScreenY(w.y);
-          const alpha = Math.max(0, 1 - w.ageMs / 720);
-          return (
-            <G
-              key={w.id}
-              opacity={alpha}
-              transform={`translate(${(cx + w.x).toFixed(1)}, ${wy.toFixed(1)}) rotate(${(
-                (w.rot * 180) /
-                Math.PI
-              ).toFixed(1)})`}
-            >
-              <Rect x={-16} y={-6} width={32} height={11} rx={3} fill={w.sideColor} />
-              <Rect x={-16} y={-10} width={32} height={9} rx={3} fill={w.topColor} />
-            </G>
-          );
-        })}
+          {/* PASS 2: Central Vertical 3D Shaded Helix Column */}
+          <Rect
+            x={cx - COL_RADIUS}
+            y={0}
+            width={COL_RADIUS * 2}
+            height={height}
+            fill="url(#hx-col)"
+          />
+          <Rect
+            x={cx - COL_RADIUS + 4}
+            y={0}
+            width={8}
+            height={height}
+            fill="rgba(255,255,255,0.22)"
+          />
 
-        {/* PASS 5: Hex Confetti Explosion Particles (Screenshot 1) */}
-        {state.confetti.map((c) => {
-          const cy = worldToScreenY(c.y);
-          const alpha = Math.max(0, 1 - c.ageMs / 700);
-          return (
-            <Circle
-              key={c.id}
-              cx={cx + c.x}
-              cy={cy}
-              r={c.size}
-              fill={c.color}
-              opacity={alpha}
-            />
-          );
-        })}
-      </Svg>
-    </View>
-  );
-};
+          {/* PASS 3: Batched Front Halves + Skirts + Spikes + Paint Decals */}
+          {renderHalfRingsBatched(true)}
+
+          {/* Rising Paint / Fireball Trail behind Falling Ball */}
+          {state.trailDots.map((td) => {
+            const alpha = Math.max(0, (1 - td.ageMs / 360) * 0.65);
+            const ty = worldToScreenY(td.yWorld);
+            return (
+              <Ellipse
+                key={td.id}
+                cx={cx + td.dx}
+                cy={ty}
+                rx={td.radius * (state.isFireball ? 1.45 : 1)}
+                ry={td.radius * 0.55}
+                fill={state.isFireball ? '#EF4444' : theme.splashColor}
+                opacity={alpha}
+              />
+            );
+          })}
+
+          {/* Bouncing Ball + Squash & Stretch + Fireball Glow */}
+          <BallOrbNode
+            cx={cx}
+            cy={ballScreenPos}
+            squash={state.squash}
+            skinId={state.skinId}
+            isFireball={state.isFireball}
+          />
+
+          {/* PASS 4: Flying Shattered 3D Wedge Fragments */}
+          {state.shatteredWedges.map((w) => {
+            const wy = worldToScreenY(w.y);
+            const alpha = Math.max(0, 1 - w.ageMs / 720);
+            return (
+              <G
+                key={w.id}
+                opacity={alpha}
+                transform={`translate(${(cx + w.x).toFixed(1)}, ${wy.toFixed(1)}) rotate(${(
+                  (w.rot * 180) /
+                  Math.PI
+                ).toFixed(1)})`}
+              >
+                <Rect x={-16} y={-6} width={32} height={11} rx={3} fill={w.sideColor} />
+                <Rect x={-16} y={-10} width={32} height={9} rx={3} fill={w.topColor} />
+              </G>
+            );
+          })}
+
+          {/* PASS 5: Hex Confetti Explosion Particles */}
+          {state.confetti.map((c) => {
+            const cy = worldToScreenY(c.y);
+            const alpha = Math.max(0, 1 - c.ageMs / 700);
+            return (
+              <Circle
+                key={c.id}
+                cx={cx + c.x}
+                cy={cy}
+                r={c.size}
+                fill={c.color}
+                opacity={alpha}
+              />
+            );
+          })}
+        </Svg>
+      </View>
+    );
+  }
+);
+
+HelixTowerSvg.displayName = 'HelixTowerSvg';
 
 const styles = StyleSheet.create({
   root: {

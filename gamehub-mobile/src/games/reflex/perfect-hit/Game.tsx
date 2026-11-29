@@ -277,12 +277,17 @@ export const PerfectHitGame: React.FC<PerfectHitProps> = ({
     setGameState(stateRef.current);
   };
 
-  const handleExit = () => {
-    onFinish?.(gameState.score, gameState.status === 'won', {
-      levelNumber: gameState.levelNumber,
-      unlockedLevel: saveData.unlockedLevel,
+  const handleExit = useCallback(() => {
+    const curState = stateRef.current;
+    onFinish?.(curState.score, curState.status === 'won', {
+      levelNumber: curState.levelNumber,
+      unlockedLevel: saveRef.current.unlockedLevel,
     });
-  };
+  }, [onFinish]);
+
+  const handleOpenLevels = useCallback(() => setShowLevels(true), []);
+  const handleOpenShop = useCallback(() => setShowShop(true), []);
+  const handleOpenPause = useCallback(() => setIsLocalPaused(true), []);
 
   const progressPercent = Math.min(
     99,
@@ -306,12 +311,18 @@ export const PerfectHitGame: React.FC<PerfectHitProps> = ({
 
       {/* Top Level Progress Pill "(N) ===> (N+1)", Chunky Score & Callouts */}
       <HelixHud
-        state={gameState}
+        levelNumber={gameState.levelNumber}
+        ringsCleared={gameState.ringsCleared}
+        totalPassableRings={gameState.totalPassableRings}
+        score={gameState.score}
+        isFireball={gameState.isFireball}
+        calloutText={gameState.callout?.text ?? null}
+        calloutBonus={gameState.callout?.bonusPoints ?? 0}
         totalCoins={saveData.coins}
         onExit={handleExit}
-        onOpenLevels={() => setShowLevels(true)}
-        onOpenShop={() => setShowShop(true)}
-        onOpenPause={() => setIsLocalPaused(true)}
+        onOpenLevels={handleOpenLevels}
+        onOpenShop={handleOpenShop}
+        onOpenPause={handleOpenPause}
       />
 
       {/* Unlimited 4-Column Level Selector (1..∞) */}
