@@ -37,7 +37,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   'path-mind': { name: 'map-marker-path', tint: '#14B8A6' },
   'arrow-kingdom': { name: 'bow-arrow', tint: '#38BDF8' },
   // Reflex
-  'aim-rush': { name: 'bullseye-arrow', tint: '#EF4444' },
+  'aim-rush': { name: 'bottle-wine', tint: '#EF4444' },
   'one-tap': { name: 'gesture-tap', tint: '#F59E0B' },
   'dont-tap-wrong': { name: 'close-octagon', tint: '#FB7185' },
   'reaction-fire': { name: 'fire', tint: '#F97316' },

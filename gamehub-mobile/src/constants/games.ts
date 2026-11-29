@@ -75,11 +75,11 @@ export const GAME_REGISTRY: GameConfig[] = [
 
   // ── Reflex / Skill Games (6) ────────────────────────────────
   {
-    id: 'aim-rush', name: 'Aim Rush', category: 'reflex',
+    id: 'aim-rush', name: 'Bottle Shoot Blitz', category: 'reflex',
     offline: true, multiplayer: false, route: '/games/aim-rush',
-    icon: '🎯', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 50000, minDuration: 5, maxDuration: 120 },
-    saveSupport: 'none', description: 'Tap targets as fast as possible',
+    icon: '🍾', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 999999999, minDuration: 2, maxDuration: 14400 },
+    saveSupport: 'background', description: 'Lock your tactical sniper scope on desert bottles & clear blitz shooting stages!',
   },
   {
     id: 'one-tap', name: 'One Tap', category: 'reflex',

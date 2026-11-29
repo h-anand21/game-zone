@@ -1,250 +1,455 @@
 // ============================================================
-// AIM RUSH — TARGET CHAIN: Master Game Controller
-// Orchestrates full-screen arcade state machine, telemetry, & persistence
+// Bottle Shoot Blitz — Full-Screen Sniper Gallery (Aim Rush Slot)
+// 60fps parallax desert range, drag-anywhere tactical scope aiming,
+// crimson Bullet Fire button, unlockable rifle/scope skins & stages.
 // ============================================================
 
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, BackHandler } from 'react-native';
-import { GameState, GameModeConfig, AimRushRunResult, AimRushUserProfile, AimRushSettings } from './types';
-import { GAME_MODES } from './config';
-import { AimRushStorage } from './storage/aimRushStorage';
-import { AimRushHaptics } from './haptics/hapticManager';
-import { AimRushAudio } from './audio/audioManager';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  Dimensions,
+  StatusBar,
+  PanResponder,
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createBlitzGameState,
+  applyAimPan,
+  fireSniperShot,
+  stepBlitzPhysics,
+} from './logic';
+import { getThemeForStage } from './levels';
+import { RIFLE_SKINS } from './themes';
+import { BlitzHaptics } from './haptics';
+import { BlitzSound } from './sound';
+import { RangeSceneSvg } from './components/RangeSceneSvg';
+import { ScopeReticleLayer } from './components/ScopeReticleLayer';
+import { SniperHud } from './components/SniperHud';
+import {
+  BlitzResultModal,
+  BlitzStageModal,
+  BlitzArmoryModal,
+  BlitzPauseModal,
+} from './components/BlitzModals';
+import type {
+  BlitzGameState,
+  PersistentBlitzSave,
+  RangeThemeId,
+  RifleSkinId,
+} from './types';
+import type { GameEngine } from '../../engine/GameEngine';
 
-// Screens
-import { SplashScreen } from './screens/SplashScreen';
-import { HomeScreen } from './screens/HomeScreen';
-import { ModeSelectScreen } from './screens/ModeSelectScreen';
-import { HowToPlayScreen } from './screens/HowToPlayScreen';
-import { PracticeScreen } from './screens/PracticeScreen';
-import { CountdownScreen } from './screens/CountdownScreen';
-import { GameplayArena } from './screens/GameplayArena';
-import { ResultScreen } from './screens/ResultScreen';
-import { MissionsScreen } from './screens/MissionsScreen';
-import { StatsScreen } from './screens/StatsScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
+const STORAGE_KEY_SAVE = '@bottle_shoot_blitz_v1';
+const AIM_PAN_SENSITIVITY = 1.25;
 
-// Modals
-import { PauseModal } from './components/modals/PauseModal';
-import { ExitModal } from './components/modals/ExitModal';
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+const DEFAULT_SAVE: PersistentBlitzSave = {
+  currentStage: 1,
+  unlockedStage: 1,
+  bestScore: 0,
+  coins: 100,
+  selectedSkin: 'walnut_crimson',
+  unlockedSkins: ['walnut_crimson'],
+  pinnedThemeId: 'auto',
+};
 
 interface AimRushProps {
-  engine?: any;
+  engine?: GameEngine;
   onFinish?: (score: number, won: boolean, metadata?: Record<string, unknown>) => void;
   isPaused?: boolean;
 }
 
-export const AimRushGame: React.FC<AimRushProps> = ({ onFinish }) => {
-  const [gameState, setGameState] = useState<GameState>('splash');
-  const [selectedMode, setSelectedMode] = useState<GameModeConfig>(GAME_MODES.classic);
-  const [profile, setProfile] = useState<AimRushUserProfile>({
-    personalBestScore: 0,
-    bestChain: 0,
-    totalRuns: 0,
-    totalTargetsHit: 0,
-    totalPerfects: 0,
-    totalMisses: 0,
-    totalPlayTimeSeconds: 0,
-    tutorialCompleted: false,
-  });
-  const [settings, setSettings] = useState<AimRushSettings>({
-    soundEnabled: true,
-    musicEnabled: true,
-    hapticsEnabled: true,
-    reducedFx: false,
-    graphicsQuality: 'high',
-  });
+export const AimRushGame: React.FC<AimRushProps> = ({
+  onFinish,
+  isPaused = false,
+}) => {
+  const [saveData, setSaveData] = useState<PersistentBlitzSave>(DEFAULT_SAVE);
+  const [gameState, setGameState] = useState<BlitzGameState>(() =>
+    createBlitzGameState(1, 'walnut_crimson', 'auto')
+  );
 
-  const [lastRunResult, setLastRunResult] = useState<AimRushRunResult | null>(null);
-  const [isPauseModalOpen, setIsPauseModalOpen] = useState(false);
-  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
+  const [showStages, setShowStages] = useState(false);
+  const [showArmory, setShowArmory] = useState(false);
+  const [isLocalPaused, setIsLocalPaused] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [hapticsEnabled, setHapticsEnabled] = useState(true);
 
-  // Initialize storage & audio on load
+  const stateRef = useRef<BlitzGameState>(gameState);
+  const saveRef = useRef<PersistentBlitzSave>(saveData);
+  const coinsCommittedRef = useRef<number>(0);
+
   useEffect(() => {
-    AimRushAudio.init();
-    loadInitialData();
+    saveRef.current = saveData;
+  }, [saveData]);
+
+  useEffect(() => {
+    BlitzSound.init();
+    return () => {
+      BlitzSound.dispose();
+    };
   }, []);
 
-  const loadInitialData = async () => {
-    const prof = await AimRushStorage.getProfile();
-    const sett = await AimRushStorage.getSettings();
-    setProfile(prof);
-    setSettings(sett);
-    AimRushHaptics.setEnabled(sett.hapticsEnabled);
-    AimRushAudio.setSoundEnabled(sett.soundEnabled);
-    AimRushAudio.setMusicEnabled(sett.musicEnabled);
-  };
+  const persistSave = useCallback((next: PersistentBlitzSave) => {
+    setSaveData(next);
+    saveRef.current = next;
+    AsyncStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify(next)).catch(() => {});
+  }, []);
 
-  // Hardware Android Back button handler
+  // Load Persistent Save & Resume Current Stage
   useEffect(() => {
-    const onBackPress = () => {
-      if (gameState === 'playing') {
-        setIsPauseModalOpen(true);
-        return true;
+    AsyncStorage.getItem(STORAGE_KEY_SAVE)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Partial<PersistentBlitzSave>;
+        const hydrated: PersistentBlitzSave = {
+          currentStage:
+            typeof parsed.currentStage === 'number' && parsed.currentStage >= 1
+              ? parsed.currentStage
+              : 1,
+          unlockedStage:
+            typeof parsed.unlockedStage === 'number' && parsed.unlockedStage >= 1
+              ? parsed.unlockedStage
+              : 1,
+          bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
+          coins: typeof parsed.coins === 'number' ? parsed.coins : DEFAULT_SAVE.coins,
+          selectedSkin: parsed.selectedSkin || 'walnut_crimson',
+          unlockedSkins:
+            Array.isArray(parsed.unlockedSkins) && parsed.unlockedSkins.length > 0
+              ? parsed.unlockedSkins
+              : ['walnut_crimson'],
+          pinnedThemeId: parsed.pinnedThemeId || 'auto',
+        };
+        setSaveData(hydrated);
+        saveRef.current = hydrated;
+
+        const initial = createBlitzGameState(
+          hydrated.currentStage,
+          hydrated.selectedSkin,
+          hydrated.pinnedThemeId
+        );
+        stateRef.current = initial;
+        coinsCommittedRef.current = 0;
+        setGameState(initial);
+      })
+      .catch(() => {});
+  }, []);
+
+  const loadStage = useCallback(
+    (
+      stageNum: number,
+      customSkin?: RifleSkinId,
+      customTheme?: RangeThemeId | 'auto'
+    ) => {
+      const cur = saveRef.current;
+      const skin = customSkin || cur.selectedSkin;
+      const theme = customTheme !== undefined ? customTheme : cur.pinnedThemeId;
+      const fresh = createBlitzGameState(stageNum, skin, theme);
+      stateRef.current = fresh;
+      coinsCommittedRef.current = 0;
+      setGameState(fresh);
+      setShowStages(false);
+      setIsLocalPaused(false);
+    },
+    []
+  );
+
+  // 60fps Game Loop (Sway, Moving Targets, Shards & Countdown)
+  const isLoopActive =
+    !isPaused &&
+    !isLocalPaused &&
+    !showStages &&
+    !showArmory &&
+    gameState.status === 'playing';
+
+  useEffect(() => {
+    if (!isLoopActive) return;
+
+    let rafId = 0;
+    let lastTs = 0;
+
+    const tick = (ts: number) => {
+      if (!lastTs) lastTs = ts;
+      const dtMs = Math.min(44, Math.max(6, ts - lastTs));
+      lastTs = ts;
+
+      const step = stepBlitzPhysics(stateRef.current, dtMs);
+      stateRef.current = step.nextState;
+      setGameState(step.nextState);
+
+      if (step.timedOut) {
+        BlitzHaptics.trapPenalty();
+        BlitzSound.playTrapBuzz();
+        return;
       }
-      if (gameState === 'home') {
-        setIsExitModalOpen(true);
-        return true;
-      }
-      if (['mode_select', 'how_to_play', 'missions', 'stats', 'settings'].includes(gameState)) {
-        setGameState('home');
-        return true;
-      }
-      return false;
+
+      rafId = requestAnimationFrame(tick);
     };
 
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [gameState]);
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isLoopActive]);
 
-  // Transition directly after splash to Home (no intermediate intro screen)
-  const handleSplashFinish = () => {
-    setGameState('home');
-  };
+  // Drag-Anywhere Smooth Sniper Scope PanResponder
+  const prevTouchRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [panHandlers, setPanHandlers] = useState<
+    ReturnType<typeof PanResponder.create>['panHandlers']
+  >({});
 
-  // Play Again: Direct fast loop (Countdown -> Gameplay)
-  const handlePlayAgain = () => {
-    setGameState('countdown');
-  };
+  useEffect(() => {
+    const responder = PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gs) =>
+        Math.abs(gs.dx) > 1.5 || Math.abs(gs.dy) > 1.5,
+      onPanResponderGrant: (evt) => {
+        prevTouchRef.current = {
+          x: evt.nativeEvent.pageX,
+          y: evt.nativeEvent.pageY,
+        };
+        if (stateRef.current.status === 'playing') {
+          stateRef.current = { ...stateRef.current, isDraggingAim: true };
+        }
+      },
+      onPanResponderMove: (evt) => {
+        const cx = evt.nativeEvent.pageX;
+        const cy = evt.nativeEvent.pageY;
+        const dx = (cx - prevTouchRef.current.x) * AIM_PAN_SENSITIVITY;
+        const dy = (cy - prevTouchRef.current.y) * AIM_PAN_SENSITIVITY;
+        prevTouchRef.current = { x: cx, y: cy };
 
-  // Handle run completion
-  const handleFinishRun = async (result: AimRushRunResult) => {
-    const { isNewBest, profile: updatedProfile } = await AimRushStorage.recordRun(result);
-    setProfile(updatedProfile);
+        if (stateRef.current.status !== 'playing') return;
+        const panned = applyAimPan(stateRef.current, dx, dy, true);
+        stateRef.current = panned;
+        setGameState(panned);
+      },
+      onPanResponderRelease: () => {
+        if (stateRef.current.status === 'playing') {
+          stateRef.current = { ...stateRef.current, isDraggingAim: false };
+        }
+      },
+      onPanResponderTerminate: () => {
+        if (stateRef.current.status === 'playing') {
+          stateRef.current = { ...stateRef.current, isDraggingAim: false };
+        }
+      },
+    });
 
-    const enrichedResult = { ...result, isNewPersonalBest: isNewBest };
-    setLastRunResult(enrichedResult);
+    setPanHandlers(responder.panHandlers);
+  }, []);
 
-    if (isNewBest) {
-      AimRushHaptics.newBest();
+  // Crimson Bullet Trigger Action
+  const handleShoot = useCallback(() => {
+    const curState = stateRef.current;
+    if (curState.status !== 'playing') return;
+
+    const res = fireSniperShot(curState);
+    stateRef.current = res.nextState;
+    setGameState(res.nextState);
+
+    BlitzSound.playShot();
+    BlitzHaptics.shotRecoil();
+
+    if (res.hitDecoy) {
+      BlitzSound.playTrapBuzz();
+      BlitzHaptics.trapPenalty();
+    } else if (res.nitroTriggered) {
+      BlitzSound.playNitroBoom();
+      BlitzHaptics.nitroBlast();
+    } else if (res.crackedArmor) {
+      BlitzSound.playArmorClink();
+      BlitzHaptics.glassShatter(false);
+    } else if (res.shattered) {
+      BlitzSound.playShatter();
+      BlitzHaptics.glassShatter(res.bullseye);
     }
 
-    setGameState('result');
-  };
+    // Commit earned coins immediately
+    const curSave = saveRef.current;
+    const coinDelta = res.nextState.coinsEarnedThisStage - coinsCommittedRef.current;
+    let updatedSave = curSave;
 
-  const handleExitToGameHub = () => {
-    setIsExitModalOpen(false);
-    setIsPauseModalOpen(false);
-    if (onFinish) {
-      onFinish(0, false, { exit: true });
+    if (coinDelta > 0) {
+      coinsCommittedRef.current = res.nextState.coinsEarnedThisStage;
+      updatedSave = { ...updatedSave, coins: updatedSave.coins + coinDelta };
     }
-  };
 
-  const handleResetData = async () => {
-    await AimRushStorage.resetAll();
-    await loadInitialData();
-  };
+    if (res.wonStage) {
+      BlitzSound.playStageWin();
+      BlitzHaptics.stageWin();
+      const nextSt = res.nextState.stageNumber + 1;
+      updatedSave = {
+        ...updatedSave,
+        currentStage: nextSt,
+        unlockedStage: Math.max(updatedSave.unlockedStage, nextSt),
+        bestScore: Math.max(updatedSave.bestScore, res.nextState.score),
+      };
+    }
+
+    if (updatedSave !== curSave) {
+      persistSave(updatedSave);
+    }
+  }, [persistSave]);
+
+  const handleSelectOrUnlockSkin = useCallback(
+    (skinId: RifleSkinId) => {
+      const cur = saveRef.current;
+      if (cur.unlockedSkins.includes(skinId)) {
+        persistSave({ ...cur, selectedSkin: skinId });
+        stateRef.current = { ...stateRef.current, skinId };
+        setGameState(stateRef.current);
+        return;
+      }
+      const price = RIFLE_SKINS[skinId].cost;
+      if (cur.coins >= price) {
+        persistSave({
+          ...cur,
+          coins: cur.coins - price,
+          unlockedSkins: [...cur.unlockedSkins, skinId],
+          selectedSkin: skinId,
+        });
+        stateRef.current = { ...stateRef.current, skinId };
+        setGameState(stateRef.current);
+        BlitzHaptics.stageWin();
+      }
+    },
+    [persistSave]
+  );
+
+  const handleSelectTheme = useCallback(
+    (themeChoice: RangeThemeId | 'auto') => {
+      const cur = saveRef.current;
+      persistSave({ ...cur, pinnedThemeId: themeChoice });
+      const resolved = getThemeForStage(stateRef.current.stageNumber, themeChoice);
+      stateRef.current = { ...stateRef.current, themeId: resolved };
+      setGameState(stateRef.current);
+    },
+    [persistSave]
+  );
+
+  const handleExit = useCallback(() => {
+    const cur = stateRef.current;
+    onFinish?.(cur.score, cur.status === 'won', {
+      stageNumber: cur.stageNumber,
+      unlockedStage: saveRef.current.unlockedStage,
+    });
+  }, [onFinish]);
+
+  const handleOpenStages = useCallback(() => setShowStages(true), []);
+  const handleOpenShop = useCallback(() => setShowArmory(true), []);
+  const handleOpenPause = useCallback(() => setIsLocalPaused(true), []);
+
+  const remainingBottles = Math.max(0, gameState.requiredHits - gameState.hitsScored);
+  const timeRemainingSec = Math.max(0, Math.ceil(gameState.timeRemainingMs / 1000));
+  const accuracyPercent =
+    gameState.shotsFired > 0
+      ? Math.min(100, Math.round((gameState.shotsConnected / gameState.shotsFired) * 100))
+      : 100;
 
   return (
     <View style={styles.root}>
-      {/* 01. Splash Screen */}
-      {gameState === 'splash' && <SplashScreen onFinish={handleSplashFinish} />}
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* 02. Home Screen */}
-      {gameState === 'home' && (
-        <HomeScreen
-          profile={profile}
-          selectedMode={selectedMode}
-          onSelectMode={(mode) => setSelectedMode(mode)}
-          onStartGame={() => setGameState('countdown')}
-          onOpenModes={() => setGameState('mode_select')}
-          onOpenHowToPlay={() => setGameState('how_to_play')}
-          onOpenMissions={() => setGameState('missions')}
-          onOpenStats={() => setGameState('stats')}
-          onOpenSettings={() => setGameState('settings')}
-          onExitToHub={() => setIsExitModalOpen(true)}
+      {/* 1. Drag-to-Aim Layer + Multi-Depth Parallax Canyon Scene */}
+      <View style={StyleSheet.absoluteFill} {...panHandlers}>
+        <RangeSceneSvg state={gameState} width={SCREEN_WIDTH} height={SCREEN_HEIGHT} />
+
+        {/* 2. Centered Optical 4-Turret Sniper Scope & Recoil Rifle Viewmodel */}
+        <ScopeReticleLayer
+          width={SCREEN_WIDTH}
+          height={SCREEN_HEIGHT}
+          skinId={gameState.skinId}
+          recoil={gameState.recoil}
+          muzzleFlashMs={gameState.muzzleFlashMs}
+          hitMarkerMs={gameState.hitMarkerMs}
+          hitMarkerCritical={gameState.hitMarkerCritical}
         />
-      )}
+      </View>
 
-      {/* 04. Mode Select Screen */}
-      {gameState === 'mode_select' && (
-        <ModeSelectScreen
-          currentMode={selectedMode}
-          onSelectMode={(mode) => {
-            setSelectedMode(mode);
-            setGameState('home');
-          }}
-          onBack={() => setGameState('home')}
-        />
-      )}
-
-      {/* 05. How To Play Screen */}
-      {gameState === 'how_to_play' && (
-        <HowToPlayScreen
-          onStartPractice={() => setGameState('practice')}
-          onBack={() => setGameState('home')}
-        />
-      )}
-
-      {/* 06. Practice Arena */}
-      {gameState === 'practice' && (
-        <PracticeScreen onComplete={() => setGameState('countdown')} />
-      )}
-
-      {/* 07. Countdown Screen */}
-      {gameState === 'countdown' && (
-        <CountdownScreen onCountdownComplete={() => setGameState('playing')} />
-      )}
-
-      {/* 08. Active Gameplay Arena */}
-      {gameState === 'playing' && (
-        <GameplayArena
-          mode={selectedMode}
-          onFinishRun={handleFinishRun}
-          onPause={() => setIsPauseModalOpen(true)}
-          onExit={() => setIsExitModalOpen(true)}
-          isPaused={isPauseModalOpen}
-        />
-      )}
-
-      {/* 09. Result Screen */}
-      {gameState === 'result' && lastRunResult && (
-        <ResultScreen
-          result={lastRunResult}
-          onPlayAgain={handlePlayAgain}
-          onHome={() => setGameState('home')}
-        />
-      )}
-
-      {/* 10. Missions Screen */}
-      {gameState === 'missions' && <MissionsScreen onBack={() => setGameState('home')} />}
-
-      {/* 11. Career Stats Screen */}
-      {gameState === 'stats' && <StatsScreen profile={profile} onBack={() => setGameState('home')} />}
-
-      {/* 12. Settings Screen */}
-      {gameState === 'settings' && (
-        <SettingsScreen
-          settings={settings}
-          onUpdateSettings={setSettings}
-          onResetProgress={handleResetData}
-          onBack={() => setGameState('home')}
-        />
-      )}
-
-      {/* Pause Modal Overlay */}
-      <PauseModal
-        visible={isPauseModalOpen}
-        onResume={() => setIsPauseModalOpen(false)}
-        onRestart={() => {
-          setIsPauseModalOpen(false);
-          setGameState('countdown');
-        }}
-        onSettings={() => {
-          setIsPauseModalOpen(false);
-          setGameState('settings');
-        }}
-        onExit={() => {
-          setIsPauseModalOpen(false);
-          setGameState('home');
-        }}
+      {/* 3. Tactical Top Wing HUD ("5/5 | Core | TIME: 12S") + Red Bullet Trigger */}
+      <SniperHud
+        stageNumber={gameState.stageNumber}
+        remainingBottles={remainingBottles}
+        totalBottles={gameState.requiredHits}
+        timeRemainingSec={timeRemainingSec}
+        score={gameState.score}
+        streak={gameState.streak}
+        totalCoins={saveData.coins}
+        shotsFired={gameState.shotsFired}
+        onShoot={handleShoot}
+        onExit={handleExit}
+        onOpenStages={handleOpenStages}
+        onOpenShop={handleOpenShop}
+        onOpenPause={handleOpenPause}
       />
 
-      {/* Exit Confirmation Modal */}
-      <ExitModal
-        visible={isExitModalOpen}
-        onCancel={() => setIsExitModalOpen(false)}
-        onConfirm={handleExitToGameHub}
+      {/* Stage Selector */}
+      <BlitzStageModal
+        visible={showStages}
+        currentStage={gameState.stageNumber}
+        unlockedStage={saveData.unlockedStage}
+        onSelectStage={(st) => loadStage(st)}
+        onClose={() => setShowStages(false)}
+      />
+
+      {/* Armory & Biome Shop */}
+      <BlitzArmoryModal
+        visible={showArmory}
+        coins={saveData.coins}
+        selectedSkin={saveData.selectedSkin}
+        unlockedSkins={saveData.unlockedSkins}
+        pinnedThemeId={saveData.pinnedThemeId}
+        onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
+        onSelectTheme={handleSelectTheme}
+        onClose={() => setShowArmory(false)}
+      />
+
+      {/* Win / Time Up Result */}
+      <BlitzResultModal
+        visible={gameState.status !== 'playing' && !showStages && !showArmory}
+        won={gameState.status === 'won'}
+        stageNumber={gameState.stageNumber}
+        score={gameState.score}
+        bestScore={saveData.bestScore}
+        hitsScored={gameState.hitsScored}
+        requiredHits={gameState.requiredHits}
+        accuracyPercent={accuracyPercent}
+        coinsEarned={gameState.coinsEarnedThisStage}
+        onPrimaryAction={() =>
+          loadStage(
+            gameState.status === 'won'
+              ? gameState.stageNumber + 1
+              : gameState.stageNumber
+          )
+        }
+        onReplay={() => loadStage(gameState.stageNumber)}
+        onOpenShop={() => setShowArmory(true)}
+        onExit={handleExit}
+      />
+
+      {/* Pause & Settings */}
+      <BlitzPauseModal
+        visible={isLocalPaused}
+        stageNumber={gameState.stageNumber}
+        soundEnabled={soundEnabled}
+        hapticsEnabled={hapticsEnabled}
+        onToggleSound={() => {
+          const next = !soundEnabled;
+          setSoundEnabled(next);
+          BlitzSound.setEnabled(next);
+        }}
+        onToggleHaptics={() => {
+          const next = !hapticsEnabled;
+          setHapticsEnabled(next);
+          BlitzHaptics.setEnabled(next);
+        }}
+        onResume={() => setIsLocalPaused(false)}
+        onRestart={() => loadStage(gameState.stageNumber)}
+        onOpenShop={() => {
+          setIsLocalPaused(false);
+          setShowArmory(true);
+        }}
+        onExit={handleExit}
       />
     </View>
   );
@@ -253,6 +458,6 @@ export const AimRushGame: React.FC<AimRushProps> = ({ onFinish }) => {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#07090C',
+    backgroundColor: '#0284C7',
   },
 });
