@@ -337,7 +337,7 @@ export const PerfectHitGame: React.FC<PerfectHitProps> = ({
 
       {/* Win / Splat Retry Result Modal */}
       <HelixResultModal
-        visible={gameState.status !== 'playing'}
+        visible={gameState.status !== 'playing' && !showLevels && !showShop}
         won={gameState.status === 'won'}
         levelNumber={gameState.levelNumber}
         progressPercent={progressPercent}
