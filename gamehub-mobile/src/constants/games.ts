@@ -110,11 +110,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'none', description: 'Stack blocks with precision',
   },
   {
-    id: 'perfect-hit', name: 'Perfect Hit', category: 'reflex',
+    id: 'perfect-hit', name: 'Helix Jump 3D', category: 'reflex',
     offline: true, multiplayer: false, route: '/games/perfect-hit',
-    icon: '💥', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 10000, minDuration: 3, maxDuration: 120 },
-    saveSupport: 'none', description: 'Hit the perfect zone',
+    icon: '🌀', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 999999999, minDuration: 2, maxDuration: 14400 },
+    saveSupport: 'background', description: 'Spin the 3D helix tower, smash platforms in Fireball mode & clear unlimited levels!',
   },
 
   // ── Arcade Games (5) ───────────────────────────────────────

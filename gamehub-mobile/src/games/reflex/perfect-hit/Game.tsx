@@ -1,180 +1,393 @@
 // ============================================================
-// GameHub — Perfect Hit Component
+// Helix Jump 3D — Main Full-Screen Component (Perfect Hit Slot)
+// 360° swipe tower spin, 60fps 3D bouncing physics, Fireball Smash,
+// unlimited levels (1..∞), 5 themes, and 6 unlockable ball skins.
 // ============================================================
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Colors, Spacing, Typography, BorderRadius, Shadows } from '@/constants/theme';
-import { evaluateHitQuality } from './logic';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  Dimensions,
+  StatusBar,
+  PanResponder,
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createHelixGameState,
+  applyTowerRotation,
+  stepHelixPhysics,
+} from './logic';
+import { getThemeForLevel } from './levels';
+import { BALL_SKINS } from './themes';
+import { HelixHaptics } from './haptics';
+import { HelixSound } from './sound';
+import { HelixTowerSvg } from './components/HelixTowerSvg';
+import { HelixHud } from './components/HelixHud';
+import {
+  HelixLevelBrowserModal,
+  HelixShopModal,
+  HelixResultModal,
+  HelixPauseModal,
+} from './components/HelixModals';
+import type {
+  BallSkinId,
+  HelixGameState,
+  HelixThemeId,
+  PersistentHelixSave,
+} from './types';
 import type { GameEngine } from '../../engine/GameEngine';
 
+const STORAGE_KEY_SAVE = '@helix_jump_3d_save_v1';
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+const DEFAULT_SAVE: PersistentHelixSave = {
+  currentLevel: 1,
+  unlockedLevel: 1,
+  bestScore: 0,
+  coins: 120,
+  selectedSkin: 'watermelon',
+  unlockedSkins: ['watermelon'],
+  pinnedThemeId: 'auto',
+};
+
 interface PerfectHitProps {
-  engine: GameEngine;
-  onFinish: (score: number, won: boolean, metadata?: Record<string, unknown>) => void;
-  isPaused: boolean;
+  engine?: GameEngine;
+  onFinish?: (score: number, won: boolean, metadata?: Record<string, unknown>) => void;
+  isPaused?: boolean;
 }
 
-export const PerfectHitGame: React.FC<PerfectHitProps> = ({ onFinish, isPaused }) => {
-  const [pos, setPos] = useState(0);
-  const [dir, setDir] = useState<1 | -1>(1);
-  const [score, setScore] = useState(0);
-  const [roundsLeft, setRoundsLeft] = useState(5);
-  const [lastFeedback, setLastFeedback] = useState('');
+export const PerfectHitGame: React.FC<PerfectHitProps> = ({
+  onFinish,
+  isPaused = false,
+}) => {
+  const [saveData, setSaveData] = useState<PersistentHelixSave>(DEFAULT_SAVE);
+  const [gameState, setGameState] = useState<HelixGameState>(() =>
+    createHelixGameState(1, 'watermelon', 'auto')
+  );
+
+  const [showLevels, setShowLevels] = useState(false);
+  const [showShop, setShowShop] = useState(false);
+  const [isLocalPaused, setIsLocalPaused] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [hapticsEnabled, setHapticsEnabled] = useState(true);
+
+  const stateRef = useRef<HelixGameState>(gameState);
+  const saveRef = useRef<PersistentHelixSave>(saveData);
+  const coinsCommittedRef = useRef<number>(0);
 
   useEffect(() => {
-    if (isPaused) return;
+    saveRef.current = saveData;
+  }, [saveData]);
 
-    const timer = setInterval(() => {
-      setPos((prev) => {
-        let next = prev + dir * 3;
-        if (next >= 100) {
-          next = 100;
-          setDir(-1);
-        } else if (next <= 0) {
-          next = 0;
-          setDir(1);
+  const persistSave = useCallback((next: PersistentHelixSave) => {
+    setSaveData(next);
+    saveRef.current = next;
+    AsyncStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify(next)).catch(() => {});
+  }, []);
+
+  // Load Persistent Save & Resume Latest Level on Mount
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY_SAVE)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Partial<PersistentHelixSave>;
+        const hydrated: PersistentHelixSave = {
+          currentLevel:
+            typeof parsed.currentLevel === 'number' && parsed.currentLevel >= 1
+              ? parsed.currentLevel
+              : 1,
+          unlockedLevel:
+            typeof parsed.unlockedLevel === 'number' && parsed.unlockedLevel >= 1
+              ? parsed.unlockedLevel
+              : 1,
+          bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
+          coins: typeof parsed.coins === 'number' ? parsed.coins : DEFAULT_SAVE.coins,
+          selectedSkin: parsed.selectedSkin || 'watermelon',
+          unlockedSkins:
+            Array.isArray(parsed.unlockedSkins) && parsed.unlockedSkins.length > 0
+              ? parsed.unlockedSkins
+              : ['watermelon'],
+          pinnedThemeId: parsed.pinnedThemeId || 'auto',
+        };
+        setSaveData(hydrated);
+        saveRef.current = hydrated;
+
+        const initial = createHelixGameState(
+          hydrated.currentLevel,
+          hydrated.selectedSkin,
+          hydrated.pinnedThemeId
+        );
+        stateRef.current = initial;
+        coinsCommittedRef.current = 0;
+        setGameState(initial);
+      })
+      .catch(() => {});
+  }, []);
+
+  const loadLevel = useCallback(
+    (levelNum: number, customSkin?: BallSkinId, customTheme?: HelixThemeId | 'auto') => {
+      const cur = saveRef.current;
+      const skin = customSkin || cur.selectedSkin;
+      const theme = customTheme !== undefined ? customTheme : cur.pinnedThemeId;
+      const fresh = createHelixGameState(levelNum, skin, theme);
+      stateRef.current = fresh;
+      coinsCommittedRef.current = 0;
+      setGameState(fresh);
+      setShowLevels(false);
+      setIsLocalPaused(false);
+    },
+    []
+  );
+
+  // 60fps Helix Physics Loop
+  const isLoopActive =
+    !isPaused &&
+    !isLocalPaused &&
+    !showLevels &&
+    !showShop &&
+    gameState.status === 'playing';
+
+  useEffect(() => {
+    if (!isLoopActive) return;
+
+    let rafId = 0;
+    let lastTs = 0;
+
+    const tick = (ts: number) => {
+      if (!lastTs) lastTs = ts;
+      const dtMs = Math.min(40, Math.max(6, ts - lastTs));
+      lastTs = ts;
+
+      const step = stepHelixPhysics(stateRef.current, dtMs);
+      stateRef.current = step.nextState;
+      setGameState(step.nextState);
+
+      if (step.bounced) {
+        HelixHaptics.bounce();
+        HelixSound.playBounce();
+      }
+      if (step.passedRing) {
+        HelixHaptics.passRing(step.nextState.comboDrops);
+        HelixSound.playPassRing(step.nextState.comboDrops);
+      }
+      if (step.smashedFireball) {
+        HelixHaptics.fireballSmash();
+        HelixSound.playSmash();
+      }
+
+      // Sync earned coins continuously
+      if (step.nextState.coinsEarnedThisRun > coinsCommittedRef.current) {
+        const delta = step.nextState.coinsEarnedThisRun - coinsCommittedRef.current;
+        coinsCommittedRef.current = step.nextState.coinsEarnedThisRun;
+        const cur = saveRef.current;
+        persistSave({ ...cur, coins: cur.coins + delta });
+      }
+
+      if (step.wonLevel) {
+        HelixHaptics.levelWin();
+        HelixSound.playLevelWin();
+        const cur = saveRef.current;
+        const nextLvl = step.nextState.levelNumber + 1;
+        persistSave({
+          ...cur,
+          currentLevel: nextLvl,
+          unlockedLevel: Math.max(cur.unlockedLevel, nextLvl),
+          bestScore: Math.max(cur.bestScore, step.nextState.score),
+        });
+        return;
+      }
+
+      if (step.splatted) {
+        HelixHaptics.splat();
+        HelixSound.playSplat();
+        const cur = saveRef.current;
+        if (step.nextState.score > cur.bestScore) {
+          persistSave({ ...cur, bestScore: step.nextState.score });
         }
-        return next;
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isLoopActive, persistSave]);
+
+  // Smooth Horizontal Drag Gesture -> 360° Tower Rotation
+  const prevTouchXRef = useRef<number>(0);
+  const [panHandlers, setPanHandlers] = useState<
+    ReturnType<typeof PanResponder.create>['panHandlers']
+  >({});
+
+  useEffect(() => {
+    const ROTATION_SENSITIVITY = 0.0115;
+
+    const responder = PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dx) > 2,
+      onPanResponderGrant: (evt) => {
+        prevTouchXRef.current = evt.nativeEvent.pageX;
+      },
+      onPanResponderMove: (evt) => {
+        const currX = evt.nativeEvent.pageX;
+        const dx = currX - prevTouchXRef.current;
+        prevTouchXRef.current = currX;
+
+        if (stateRef.current.status !== 'playing') return;
+        const rotated = applyTowerRotation(stateRef.current, dx * ROTATION_SENSITIVITY);
+        stateRef.current = rotated;
+        setGameState(rotated);
+      },
+    });
+
+    setPanHandlers(responder.panHandlers);
+  }, []);
+
+  const handleSelectOrUnlockSkin = (skinId: BallSkinId) => {
+    const cur = saveRef.current;
+    if (cur.unlockedSkins.includes(skinId)) {
+      persistSave({ ...cur, selectedSkin: skinId });
+      stateRef.current = { ...stateRef.current, skinId };
+      setGameState(stateRef.current);
+      return;
+    }
+
+    const price = BALL_SKINS[skinId].cost;
+    if (cur.coins >= price) {
+      persistSave({
+        ...cur,
+        coins: cur.coins - price,
+        unlockedSkins: [...cur.unlockedSkins, skinId],
+        selectedSkin: skinId,
       });
-    }, 16);
-
-    return () => clearInterval(timer);
-  }, [isPaused, dir]);
-
-  const handleHit = () => {
-    if (isPaused || roundsLeft <= 0) return;
-
-    const { type, points } = evaluateHitQuality(pos);
-    const newScore = score + points;
-    setScore(newScore);
-    setLastFeedback(`${type}! +${points}`);
-
-    const remaining = roundsLeft - 1;
-    setRoundsLeft(remaining);
-
-    if (remaining === 0) {
-      onFinish(newScore, newScore >= 50, { finalScore: newScore });
+      stateRef.current = { ...stateRef.current, skinId };
+      setGameState(stateRef.current);
+      HelixHaptics.levelWin();
     }
   };
 
+  const handleSelectTheme = (themeChoice: HelixThemeId | 'auto') => {
+    const cur = saveRef.current;
+    persistSave({ ...cur, pinnedThemeId: themeChoice });
+    const resolvedTheme = getThemeForLevel(stateRef.current.levelNumber, themeChoice);
+    stateRef.current = { ...stateRef.current, themeId: resolvedTheme };
+    setGameState(stateRef.current);
+  };
+
+  const handleExit = () => {
+    onFinish?.(gameState.score, gameState.status === 'won', {
+      levelNumber: gameState.levelNumber,
+      unlockedLevel: saveData.unlockedLevel,
+    });
+  };
+
+  const progressPercent = Math.min(
+    99,
+    Math.round(
+      (gameState.ringsCleared / Math.max(1, gameState.totalPassableRings)) * 100
+    )
+  );
+
   return (
-    <View style={styles.container}>
-      {/* Header Info */}
-      <View style={styles.infoCard}>
-        <Text style={styles.scoreText}>Score: {score}</Text>
-        <Text style={styles.roundsText}>Hits Remaining: {roundsLeft}</Text>
-        {lastFeedback !== '' && <Text style={styles.feedbackText}>{lastFeedback}</Text>}
+    <View style={styles.root}>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+
+      {/* Full-Screen 360° Touch Rotation Layer + 3D Cylindrical Tower */}
+      <View style={StyleSheet.absoluteFill} {...panHandlers}>
+        <HelixTowerSvg
+          state={gameState}
+          width={SCREEN_WIDTH}
+          height={SCREEN_HEIGHT}
+        />
       </View>
 
-      {/* Target Meter Track */}
-      <View style={styles.track}>
-        {/* Good Zone (32% - 68%) */}
-        <View style={[styles.zone, styles.goodZone]} />
-        {/* Great Zone (40% - 60%) */}
-        <View style={[styles.zone, styles.greatZone]} />
-        {/* Golden Perfect Zone (46% - 54%) */}
-        <View style={[styles.zone, styles.perfectZone]} />
+      {/* Top Level Progress Pill "(N) ===> (N+1)", Chunky Score & Callouts */}
+      <HelixHud
+        state={gameState}
+        totalCoins={saveData.coins}
+        onExit={handleExit}
+        onOpenLevels={() => setShowLevels(true)}
+        onOpenShop={() => setShowShop(true)}
+        onOpenPause={() => setIsLocalPaused(true)}
+      />
 
-        {/* Moving Needle */}
-        <View style={[styles.needle, { left: `${pos}%` }]} />
-      </View>
+      {/* Unlimited 4-Column Level Selector (1..∞) */}
+      <HelixLevelBrowserModal
+        visible={showLevels}
+        currentLevel={gameState.levelNumber}
+        unlockedLevel={saveData.unlockedLevel}
+        onSelectLevel={(lvl) => loadLevel(lvl)}
+        onClose={() => setShowLevels(false)}
+      />
 
-      {/* Hit Button */}
-      <Pressable
-        style={({ pressed }) => [styles.hitBtn, pressed && styles.pressed]}
-        onPress={handleHit}
-      >
-        <Text style={styles.hitBtnText}>💥 HIT!</Text>
-      </Pressable>
+      {/* 6 Ball Skins & 5 Visual Tower Themes Shop */}
+      <HelixShopModal
+        visible={showShop}
+        coins={saveData.coins}
+        selectedSkin={saveData.selectedSkin}
+        unlockedSkins={saveData.unlockedSkins}
+        pinnedThemeId={saveData.pinnedThemeId}
+        onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
+        onSelectTheme={handleSelectTheme}
+        onClose={() => setShowShop(false)}
+      />
+
+      {/* Win / Splat Retry Result Modal */}
+      <HelixResultModal
+        visible={gameState.status !== 'playing'}
+        won={gameState.status === 'won'}
+        levelNumber={gameState.levelNumber}
+        progressPercent={progressPercent}
+        score={gameState.score}
+        bestScore={saveData.bestScore}
+        coinsEarned={gameState.coinsEarnedThisRun}
+        onPrimaryAction={() =>
+          loadLevel(
+            gameState.status === 'won'
+              ? gameState.levelNumber + 1
+              : gameState.levelNumber
+          )
+        }
+        onReplay={() => loadLevel(gameState.levelNumber)}
+        onOpenLevels={() => setShowLevels(true)}
+        onOpenShop={() => setShowShop(true)}
+        onExit={handleExit}
+      />
+
+      {/* Pause & Settings Modal */}
+      <HelixPauseModal
+        visible={isLocalPaused}
+        levelNumber={gameState.levelNumber}
+        soundEnabled={soundEnabled}
+        hapticsEnabled={hapticsEnabled}
+        onToggleSound={() => {
+          const next = !soundEnabled;
+          setSoundEnabled(next);
+          HelixSound.setEnabled(next);
+        }}
+        onToggleHaptics={() => {
+          const next = !hapticsEnabled;
+          setHapticsEnabled(next);
+          HelixHaptics.setEnabled(next);
+        }}
+        onResume={() => setIsLocalPaused(false)}
+        onRestart={() => loadLevel(gameState.levelNumber)}
+        onOpenShop={() => {
+          setIsLocalPaused(false);
+          setShowShop(true);
+        }}
+        onExit={handleExit}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    alignItems: 'center',
-    padding: Spacing.lg,
-    justifyContent: 'space-around',
-  },
-  infoCard: {
-    width: '100%',
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  scoreText: {
-    fontSize: Typography.h3,
-    color: Colors.primary,
-    fontWeight: Typography.bold,
-  },
-  roundsText: {
-    fontSize: Typography.bodySmall,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
-  feedbackText: {
-    fontSize: Typography.h4,
-    color: Colors.warning,
-    fontWeight: Typography.bold,
-    marginTop: 8,
-  },
-  track: {
-    width: '100%',
-    height: 60,
-    backgroundColor: Colors.surface,
-    borderRadius: BorderRadius.full,
-    borderWidth: 2,
-    borderColor: Colors.border,
-    position: 'relative',
-    overflow: 'hidden',
-    justifyContent: 'center',
-  },
-  zone: {
-    position: 'absolute',
-    height: '100%',
-  },
-  goodZone: {
-    left: '32%',
-    width: '36%',
-    backgroundColor: Colors.surfaceLight,
-  },
-  greatZone: {
-    left: '40%',
-    width: '20%',
-    backgroundColor: Colors.primary + '40',
-  },
-  perfectZone: {
-    left: '46%',
-    width: '8%',
-    backgroundColor: Colors.warning,
-  },
-  needle: {
-    position: 'absolute',
-    width: 6,
-    height: '100%',
-    backgroundColor: '#FFFFFF',
-    ...Shadows.glow('#FFFFFF'),
-  },
-  hitBtn: {
-    width: 200,
-    height: 90,
-    backgroundColor: Colors.accent,
-    borderRadius: BorderRadius.xxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadows.lg,
-  },
-  hitBtnText: {
-    fontSize: Typography.h3,
-    color: '#FFFFFF',
-    fontWeight: Typography.bold,
-  },
-  pressed: {
-    opacity: 0.8,
-    transform: [{ scale: 0.95 }],
+    backgroundColor: '#0C538B',
   },
 });
