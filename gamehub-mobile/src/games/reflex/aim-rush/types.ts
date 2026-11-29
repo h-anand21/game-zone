@@ -1,133 +1,133 @@
 // ============================================================
-// AIM RUSH — TARGET CHAIN: Types
-// Strict TypeScript definitions for the entire game architecture
+// Bottle Shoot Blitz — Domain Types & Persistent Save Schema
 // ============================================================
 
-export type GameState =
-  | 'splash'
-  | 'intro'
-  | 'home'
-  | 'mode_select'
-  | 'how_to_play'
-  | 'practice'
-  | 'countdown'
-  | 'playing'
-  | 'paused'
-  | 'result'
-  | 'missions'
-  | 'stats'
-  | 'settings';
+export type BottleKind = 'crimson' | 'gold' | 'emerald' | 'nitro' | 'decoy';
 
-export type GameModeId = 'classic' | 'rush' | 'precision' | 'daily';
+export type RangeThemeId =
+  | 'canyon'
+  | 'sunset_mesa'
+  | 'pine_timber'
+  | 'midnight_yard';
 
-export interface GameModeConfig {
-  id: GameModeId;
-  title: string;
-  subtitle: string;
-  badge: string;
-  description: string;
-  durationSeconds: number;
-  targetGoal?: number;
-  initialLives: number;
-  baseRadius: number;
-  speedMultiplier: number;
-  dangerChance: number;
-  color: string;
-}
+export type RifleSkinId =
+  | 'walnut_crimson'
+  | 'shadow_ops'
+  | 'desert_gold'
+  | 'arctic_ice';
 
-export type TargetType = 'normal' | 'perfect' | 'moving' | 'danger' | 'decoy';
-
-export type HitAccuracyTier = 'perfect' | 'great' | 'good' | 'miss';
-
-export interface TargetItem {
+export interface BottleTarget {
   id: string;
-  x: number;          // Center X in pixels
-  y: number;          // Center Y in pixels
-  radius: number;     // Hitbox radius in pixels
-  type: TargetType;
-  spawnedAt: number;
-  lifetimeMs: number;
-  expiresAt: number;
-  velocityX: number;
-  velocityY: number;
-  points: number;
-}
-
-export type Target = TargetItem;
-
-export interface TouchResult {
-  hit: boolean;
-  target?: TargetItem;
-  tier?: HitAccuracyTier;
-  distanceFromCenter?: number;
-  accuracyPercent?: number; // 0 - 100%
-  pointsAwarded?: number;
-  touchX: number;
-  touchY: number;
-}
-
-export interface HitEffectItem {
-  id: string;
+  kind: BottleKind;
   x: number;
-  y: number;
-  tier: HitAccuracyTier;
-  points: number;
-  createdAt: number;
+  baseX: number;
+  yBase: number;
+  height: number;
+  hitHalfWidth: number;
+  hp: number;
+  maxHp: number;
+  moveAmpX: number;
+  moveSpeed: number;
+  movePhase: number;
+  bobAmpY: number;
+  alive: boolean;
+  cracked: boolean;
+  scale: number;
 }
 
-export interface ParticleItem {
+export interface WoodenShelf {
+  id: string;
+  xCenter: number;
+  yTop: number;
+  width: number;
+  hasLegs: boolean;
+}
+
+export interface GlassShardParticle {
   id: string;
   x: number;
   y: number;
   vx: number;
   vy: number;
-  color: string;
+  rot: number;
+  vRot: number;
   size: number;
-  life: number;
+  color: string;
+  ageMs: number;
 }
 
-export interface AimRushRunResult {
-  score: number;
-  mode: GameModeId;
-  totalHits: number;
-  perfectHits: number;
-  greatHits: number;
-  goodHits: number;
-  misses: number;
-  maxChain: number;
-  accuracy: number;        // 0 - 100%
-  durationMs: number;
-  isNewPersonalBest: boolean;
-  dateIso: string;
-}
-
-export interface AimRushUserProfile {
-  personalBestScore: number;
-  bestChain: number;
-  totalRuns: number;
-  totalTargetsHit: number;
-  totalPerfects: number;
-  totalMisses: number;
-  totalPlayTimeSeconds: number;
-  tutorialCompleted: boolean;
-  lastDailyDateCompleted?: string;
-}
-
-export interface AimRushSettings {
-  soundEnabled: boolean;
-  musicEnabled: boolean;
-  hapticsEnabled: boolean;
-  reducedFx: boolean;
-  graphicsQuality: 'low' | 'medium' | 'high';
-}
-
-export interface AimRushMission {
+export interface BlitzFloatingPopup {
   id: string;
-  title: string;
-  description: string;
-  rewardCoins: number;
-  current: number;
-  target: number;
-  completed: boolean;
-  claimed: boolean;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  ageMs: number;
+}
+
+export type StageStatus = 'playing' | 'won' | 'lost';
+
+export interface StageBlueprint {
+  stageNumber: number;
+  themeId: RangeThemeId;
+  timeLimitMs: number;
+  panBoundsX: number;
+  panBoundsY: number;
+  swayAmp: number;
+  shelves: WoodenShelf[];
+  bottles: BottleTarget[];
+  requiredHits: number;
+}
+
+export interface BlitzGameState {
+  stageNumber: number;
+  status: StageStatus;
+  themeId: RangeThemeId;
+  skinId: RifleSkinId;
+
+  // Camera & Aiming (world coordinates relative to center wooden table)
+  aimX: number;
+  aimY: number;
+  swayX: number;
+  swayY: number;
+  panBoundsX: number;
+  panBoundsY: number;
+  swayAmp: number;
+  isDraggingAim: boolean;
+
+  // Shooting & Rifle Animation State
+  recoil: number; // 0..1 decays smoothly after shot
+  muzzleFlashMs: number;
+  hitMarkerMs: number;
+  hitMarkerCritical: boolean;
+  shakeMs: number;
+  elapsedMs: number;
+  timeRemainingMs: number;
+  timeLimitMs: number;
+
+  // Targets & Scoring
+  shelves: WoodenShelf[];
+  bottles: BottleTarget[];
+  requiredHits: number;
+  hitsScored: number;
+  shotsFired: number;
+  shotsConnected: number;
+  streak: number;
+  bestStreakThisStage: number;
+  score: number;
+  coinsEarnedThisStage: number;
+
+  // Visual Particles & Popups
+  shards: GlassShardParticle[];
+  popups: BlitzFloatingPopup[];
+}
+
+export interface PersistentBlitzSave {
+  currentStage: number;
+  unlockedStage: number;
+  bestScore: number;
+  coins: number;
+  selectedSkin: RifleSkinId;
+  unlockedSkins: RifleSkinId[];
+  pinnedThemeId: RangeThemeId | 'auto';
 }
