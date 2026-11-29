@@ -234,8 +234,15 @@ const StaticScopeHousing: React.FC<{
 
   return (
     <G>
-      {/* Inner Optic Vignette Shadow Ring + Subtle Glass Highlight */}
-      <Circle cx={cx} cy={cy} r={rIn} fill="url(#sc-vignette)" />
+      {/* Pure Clear Transparent Scope Interior — Only Subtle Rim Shadow Ring & Glint */}
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={rIn - 1.5}
+        fill="none"
+        stroke="rgba(9, 9, 11, 0.28)"
+        strokeWidth={4}
+      />
       <Path
         d={`M ${(cx + rIn * 0.52).toFixed(1)} ${(cy - rIn * 0.72).toFixed(
           1
@@ -325,8 +332,17 @@ const StaticScopeHousing: React.FC<{
         cy={cy}
         r={(rIn + rOut) / 2}
         fill="none"
-        stroke="url(#sc-ring)"
+        stroke={skin.scopeOuter}
         strokeWidth={rOut - rIn - 2}
+      />
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={(rIn + rOut) / 2 + 1}
+        fill="none"
+        stroke="#3F3F46"
+        strokeWidth={2.5}
+        opacity={0.7}
       />
       {/* Anodized Crimson Chamfer Trim */}
       <Circle
@@ -444,12 +460,6 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
               <Stop offset="100%" stopColor="#3F3F46" />
             </SvgLinearGradient>
 
-            <RadialGradient id="sc-vignette" cx="50%" cy="50%" r="50%">
-              <Stop offset="78%" stopColor="rgba(0,0,0,0)" />
-              <Stop offset="94%" stopColor="rgba(9,9,11,0.22)" />
-              <Stop offset="100%" stopColor="rgba(9,9,11,0.52)" />
-            </RadialGradient>
-
             <SvgLinearGradient id="sc-barrel" x1="0" y1="0" x2="1" y2="0">
               <Stop offset="0%" stopColor="#09090B" />
               <Stop offset="38%" stopColor={skin.barrelRail} />
@@ -464,9 +474,9 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
             </SvgLinearGradient>
 
             <RadialGradient id="sc-flash" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#FFFFFF" />
-              <Stop offset="45%" stopColor="#FEF08A" />
-              <Stop offset="100%" stopColor="rgba(249, 115, 22, 0)" />
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={1} />
+              <Stop offset="45%" stopColor="#FEF08A" stopOpacity={0.9} />
+              <Stop offset="100%" stopColor="#F97316" stopOpacity={0} />
             </RadialGradient>
           </Defs>
 
