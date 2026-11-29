@@ -2,12 +2,14 @@
 // GameHub — Games Screen (Game Discovery)
 // ============================================================
 
-import { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from 'react-native';
+import { useState, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, FlatList, Pressable, TextInput } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, CATEGORY_COLORS } from '@/constants/theme';
 import { GAME_REGISTRY, GAME_CATEGORIES } from '@/constants/games';
-import type { GameCategory } from '@/constants/types';
+import type { GameCategory, GameConfig } from '@/constants/types';
+import { GameBrandIcon, CategoryVectorIcon } from '@/components/GameBrandIcon';
 
 export default function GamesScreen() {
   const [selectedCategory, setSelectedCategory] = useState<GameCategory | 'all'>('all');
@@ -28,6 +30,50 @@ export default function GamesScreen() {
     return games;
   }, [selectedCategory, searchQuery]);
 
+  const renderGameItem = useCallback(
+    ({ item: game }: { item: GameConfig }) => (
+      <Pressable
+        style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}
+        onPress={() => router.push(`/games/${game.id}`)}
+      >
+        <View style={{ marginRight: Spacing.md }}>
+          <GameBrandIcon gameId={game.id} category={game.category} size={26} containerSize={48} />
+        </View>
+        <View style={styles.gameInfo}>
+          <Text style={styles.gameName}>{game.name}</Text>
+          <Text style={styles.gameDescription} numberOfLines={1}>
+            {game.description}
+          </Text>
+          <View style={styles.gameTags}>
+            <View style={[styles.tag, { backgroundColor: CATEGORY_COLORS[game.category] + '30' }]}>
+              <Text style={[styles.tagText, { color: CATEGORY_COLORS[game.category] }]}>
+                {game.category}
+              </Text>
+            </View>
+            {game.offline && (
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>offline</Text>
+              </View>
+            )}
+            {game.multiplayer && (
+              <View style={[styles.tag, { backgroundColor: Colors.accent + '20' }]}>
+                <Text style={[styles.tagText, { color: Colors.accent }]}>multiplayer</Text>
+              </View>
+            )}
+          </View>
+        </View>
+        {game.status === 'coming-soon' ? (
+          <View style={styles.statusBadge}>
+            <Text style={styles.statusText}>Soon</Text>
+          </View>
+        ) : (
+          <Ionicons name="play-circle" size={26} color={CATEGORY_COLORS[game.category]} />
+        )}
+      </Pressable>
+    ),
+    []
+  );
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -38,7 +84,7 @@ export default function GamesScreen() {
 
       {/* Search */}
       <View style={styles.searchContainer}>
-        <Text style={styles.searchIcon}>🔍</Text>
+        <Ionicons name="search-outline" size={18} color={Colors.textMuted} style={{ marginRight: Spacing.sm }} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search games..."
@@ -47,8 +93,8 @@ export default function GamesScreen() {
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
-          <Pressable onPress={() => setSearchQuery('')}>
-            <Text style={styles.clearButton}>✕</Text>
+          <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+            <Ionicons name="close-circle" size={18} color={Colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -62,6 +108,11 @@ export default function GamesScreen() {
           ]}
           onPress={() => setSelectedCategory('all')}
         >
+          <Ionicons
+            name="apps-outline"
+            size={14}
+            color={selectedCategory === 'all' ? '#FFFFFF' : Colors.textSecondary}
+          />
           <Text style={[
             styles.categoryPillText,
             selectedCategory === 'all' && styles.categoryPillTextActive,
@@ -81,71 +132,41 @@ export default function GamesScreen() {
             ]}
             onPress={() => setSelectedCategory(cat.id)}
           >
+            <CategoryVectorIcon
+              category={cat.id}
+              size={14}
+              color={selectedCategory === cat.id ? '#FFFFFF' : CATEGORY_COLORS[cat.id]}
+            />
             <Text style={[
               styles.categoryPillText,
               selectedCategory === cat.id && styles.categoryPillTextActive,
             ]}>
-              {cat.icon} {cat.label}
+              {cat.label}
             </Text>
           </Pressable>
         ))}
       </ScrollView>
 
-      {/* Games Grid */}
-      <ScrollView style={styles.gamesList} contentContainerStyle={styles.gamesContent}>
-        {filteredGames.map((game) => (
-          <Pressable
-            key={game.id}
-            style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}
-            onPress={() => router.push(`/games/${game.id}`)}
-          >
-
-            <View style={[styles.gameIconWrapper, { backgroundColor: CATEGORY_COLORS[game.category] + '20' }]}>
-              <Text style={styles.gameIcon}>{game.icon}</Text>
-            </View>
-            <View style={styles.gameInfo}>
-              <Text style={styles.gameName}>{game.name}</Text>
-              <Text style={styles.gameDescription} numberOfLines={1}>
-                {game.description}
-              </Text>
-              <View style={styles.gameTags}>
-                <View style={[styles.tag, { backgroundColor: CATEGORY_COLORS[game.category] + '30' }]}>
-                  <Text style={[styles.tagText, { color: CATEGORY_COLORS[game.category] }]}>
-                    {game.category}
-                  </Text>
-                </View>
-                {game.offline && (
-                  <View style={styles.tag}>
-                    <Text style={styles.tagText}>offline</Text>
-                  </View>
-                )}
-                {game.multiplayer && (
-                  <View style={[styles.tag, { backgroundColor: Colors.accent + '20' }]}>
-                    <Text style={[styles.tagText, { color: Colors.accent }]}>multiplayer</Text>
-                  </View>
-                )}
-              </View>
-            </View>
-            {game.status === 'coming-soon' ? (
-              <View style={styles.statusBadge}>
-                <Text style={styles.statusText}>Soon</Text>
-              </View>
-            ) : (
-              <Text style={styles.playArrow}>▶</Text>
-            )}
-          </Pressable>
-        ))}
-
-        {filteredGames.length === 0 && (
+      {/* Games List (Virtualized FlatList for zero-lag scrolling) */}
+      <FlatList<GameConfig>
+        data={filteredGames}
+        keyExtractor={(item) => item.id}
+        style={styles.gamesList}
+        contentContainerStyle={styles.gamesContent}
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        windowSize={5}
+        removeClippedSubviews
+        renderItem={renderGameItem}
+        ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={48} color={Colors.textMuted} style={{ marginBottom: Spacing.sm }} />
             <Text style={styles.emptyText}>No games found</Text>
             <Text style={styles.emptySubtext}>Try a different search or category</Text>
           </View>
-        )}
-
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
+        }
+        ListFooterComponent={<View style={styles.bottomSpacer} />}
+      />
     </View>
   );
 }
@@ -202,6 +223,9 @@ const styles = StyleSheet.create({
     maxHeight: 44,
   },
   categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.full,

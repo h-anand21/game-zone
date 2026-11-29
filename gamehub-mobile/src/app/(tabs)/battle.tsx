@@ -2,19 +2,22 @@
 // GameHub — Battle Arena FPS Screen (Mobile Simulator + Unity Bridge)
 // ============================================================
 
-import React, { useState } from 'react';
+import React, { useState, type ComponentProps } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, BorderRadius, Shadows } from '@/constants/theme';
 import { UnityBridgeService } from '@/services/unity-bridge';
 import { useAuthStore } from '@/store/auth-store';
 
-const FPS_MODES = [
-  { id: 'fps-ffa', name: 'Free For All', icon: '⚔️', desc: '8 players deathmatch. First to 25 kills wins.' },
-  { id: 'fps-tdm', name: 'Team Deathmatch', icon: '🛡️', desc: '4v4 team combat. Alpha vs Bravo.' },
-  { id: 'fps-gun-game', name: 'Gun Game', icon: '🔫', desc: 'Every kill upgrades your weapon. First to knife wins.' },
-  { id: 'fps-capture-point', name: 'Capture Point', icon: '🚩', desc: 'Hold control points for team score.' },
-  { id: 'fps-duel', name: '1v1 Duel', icon: '🎯', desc: 'High stakes 1-on-1 sniper & rifle duels.' },
+type MciName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const FPS_MODES: { id: string; name: string; icon: MciName; desc: string }[] = [
+  { id: 'fps-ffa', name: 'Free For All', icon: 'sword-cross', desc: '8 players deathmatch. First to 25 kills wins.' },
+  { id: 'fps-tdm', name: 'Team Deathmatch', icon: 'shield-half-full', desc: '4v4 team combat. Alpha vs Bravo.' },
+  { id: 'fps-gun-game', name: 'Gun Game', icon: 'pistol', desc: 'Every kill upgrades your weapon. First to knife wins.' },
+  { id: 'fps-capture-point', name: 'Capture Point', icon: 'flag-variant', desc: 'Hold control points for team score.' },
+  { id: 'fps-duel', name: '1v1 Duel', icon: 'bullseye-arrow', desc: 'High stakes 1-on-1 sniper & rifle duels.' },
 ];
 
 const MAPS = ['FPS_Factory', 'Cyber_Hangar', 'Dust_Ruins'];
@@ -58,8 +61,9 @@ export default function BattleScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Banner Card */}
         <View style={styles.bannerCard}>
-          <View style={styles.serverBadge}>
-            <Text style={styles.serverBadgeText}>🟢 SERVER ACTIVE • ws://localhost:5001/ws/fps</Text>
+          <View style={[styles.serverBadge, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+            <Ionicons name="radio-button-on" size={11} color={Colors.success} />
+            <Text style={styles.serverBadgeText}>SERVER ACTIVE • ws://localhost:5001/ws/fps</Text>
           </View>
 
           <Text style={styles.bannerTitle}>3D Battle Combat</Text>
@@ -69,18 +73,31 @@ export default function BattleScreen() {
 
           {/* Action Launchers */}
           <View style={styles.bannerActions}>
-            <TouchableOpacity style={styles.mobilePlayBtn} onPress={handlePlayMobileArena}>
-              <Text style={styles.mobilePlayText}>🎮 Play Mobile FPS Arena</Text>
+            <TouchableOpacity
+              style={[styles.mobilePlayBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]}
+              onPress={handlePlayMobileArena}
+            >
+              <Ionicons name="game-controller" size={18} color="#FFFFFF" />
+              <Text style={styles.mobilePlayText}>Play Mobile FPS Arena</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.unityPlayBtn} onPress={handleLaunchUnityMatch} disabled={launching}>
+            <TouchableOpacity
+              style={[styles.unityPlayBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]}
+              onPress={handleLaunchUnityMatch}
+              disabled={launching}
+            >
+              <Ionicons name="rocket-outline" size={16} color={Colors.textPrimary} />
               <Text style={styles.unityPlayText}>
-                {launching ? 'Connecting...' : '🚀 Launch Unity 3D Engine'}
+                {launching ? 'Connecting...' : 'Launch Unity 3D Engine'}
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.unityPlayBtn} onPress={() => router.push('/battle/lobby' as any)}>
-              <Text style={styles.unityPlayText}>🌐 Browse Online Rooms</Text>
+            <TouchableOpacity
+              style={[styles.unityPlayBtn, { flexDirection: 'row', justifyContent: 'center', gap: 8 }]}
+              onPress={() => router.push('/battle/lobby' as any)}
+            >
+              <Ionicons name="globe-outline" size={16} color={Colors.textPrimary} />
+              <Text style={styles.unityPlayText}>Browse Online Rooms</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -96,7 +113,11 @@ export default function BattleScreen() {
                 style={[styles.mapCard, isSelected && styles.selectedMapCard]}
                 onPress={() => setSelectedMap(map)}
               >
-                <Text style={styles.mapIcon}>🗺️</Text>
+                <Ionicons
+                  name="map-outline"
+                  size={16}
+                  color={isSelected ? Colors.categoryBattle : Colors.textSecondary}
+                />
                 <Text style={[styles.mapText, isSelected && styles.selectedMapText]}>{map.replace('_', ' ')}</Text>
               </TouchableOpacity>
             );
@@ -114,16 +135,30 @@ export default function BattleScreen() {
                 style={[styles.modeCard, isSelected && styles.selectedModeCard]}
                 onPress={() => setSelectedMode(mode.id)}
               >
-                <Text style={styles.modeIcon}>{mode.icon}</Text>
+                <View style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: (isSelected ? Colors.categoryBattle : Colors.textMuted) + '20',
+                }}>
+                  <MaterialCommunityIcons
+                    name={mode.icon}
+                    size={24}
+                    color={isSelected ? Colors.categoryBattle : Colors.textPrimary}
+                  />
+                </View>
                 <View style={styles.modeDetails}>
                   <Text style={[styles.modeName, isSelected && styles.selectedModeName]}>{mode.name}</Text>
                   <Text style={styles.modeDesc}>{mode.desc}</Text>
                 </View>
                 <TouchableOpacity
-                  style={[styles.playModeBadge, isSelected && styles.activePlayModeBadge]}
+                  style={[styles.playModeBadge, isSelected && styles.activePlayModeBadge, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                   onPress={() => router.push(`/games/${mode.id}`)}
                 >
-                  <Text style={styles.playModeBadgeText}>PLAY ▶</Text>
+                  <Text style={styles.playModeBadgeText}>PLAY</Text>
+                  <Ionicons name="play" size={11} color="#FFFFFF" />
                 </TouchableOpacity>
               </TouchableOpacity>
             );

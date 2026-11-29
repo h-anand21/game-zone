@@ -5,10 +5,12 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { getGameById } from '@/constants/games';
 import { getRegisteredGame } from '@/games/registry';
 import { GameWrapper } from '@/games/common/GameWrapper';
 import { Colors, Spacing, Typography, BorderRadius, CATEGORY_COLORS } from '@/constants/theme';
+import { GameBrandIcon } from '@/components/GameBrandIcon';
 
 export default function GameScreen() {
   const { gameId } = useLocalSearchParams<{ gameId: string }>();
@@ -25,7 +27,7 @@ export default function GameScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.center}>
-          <Text style={styles.errorIcon}>❌</Text>
+          <Ionicons name="alert-circle-outline" size={56} color={Colors.error} style={{ marginBottom: Spacing.md }} />
           <Text style={styles.errorText}>Game not found</Text>
           <Pressable style={styles.backButton} onPress={() => router.back()}>
             <Text style={styles.backButtonText}>Go Back</Text>
@@ -76,7 +78,7 @@ export default function GameScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backArrow}>
-            <Text style={styles.backArrowText}>←</Text>
+            <Ionicons name="arrow-back" size={22} color={Colors.textPrimary} />
           </Pressable>
           <Text style={styles.headerTitle}>{gameConfig.name}</Text>
           <View style={{ width: 40 }} />
@@ -84,8 +86,8 @@ export default function GameScreen() {
 
         {/* Game Details */}
         <View style={styles.center}>
-          <View style={[styles.iconWrapper, { backgroundColor: categoryColor + '20' }]}>
-            <Text style={styles.gameIcon}>{gameConfig.icon}</Text>
+          <View style={{ marginBottom: Spacing.lg }}>
+            <GameBrandIcon gameId={gameConfig.id} category={gameConfig.category} size={50} containerSize={92} />
           </View>
           <Text style={styles.gameName}>{gameConfig.name}</Text>
           <Text style={styles.gameDescription}>{gameConfig.description}</Text>
@@ -105,16 +107,20 @@ export default function GameScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.playButton,
-                { backgroundColor: categoryColor },
+                { backgroundColor: categoryColor, flexDirection: 'row', justifyContent: 'center', gap: Spacing.xs },
                 pressed && styles.pressed,
               ]}
               onPress={() => setIsPlaying(true)}
             >
-              <Text style={styles.playButtonText}>▶ Play Now</Text>
+              <Ionicons name="play" size={18} color="#FFFFFF" />
+              <Text style={styles.playButtonText}>Play Now</Text>
             </Pressable>
           ) : (
             <View style={styles.comingSoonCard}>
-              <Text style={styles.comingSoonText}>🚧 Coming Soon</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+                <Ionicons name="construct-outline" size={20} color={Colors.warning} />
+                <Text style={styles.comingSoonText}>Coming Soon</Text>
+              </View>
               <Text style={styles.comingSoonSubtext}>
                 {gameConfig.status === 'coming-soon'
                   ? 'This game is under development'

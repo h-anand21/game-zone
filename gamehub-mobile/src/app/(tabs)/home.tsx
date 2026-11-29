@@ -4,9 +4,11 @@
 
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '@/constants/theme';
 import { GAME_REGISTRY, GAME_CATEGORIES } from '@/constants/games';
 import { useProfileStore } from '@/store';
+import { GameBrandIcon, CategoryVectorIcon, QuickPlayIcon } from '@/components/GameBrandIcon';
 
 export default function HomeScreen() {
   const { level, xp, coins, totalGamesPlayed } = useProfileStore();
@@ -29,12 +31,14 @@ export default function HomeScreen() {
         style={({ pressed }) => [styles.quickPlayCard, pressed && styles.pressed]}
         onPress={() => router.push('/(tabs)/games')}
       >
-        <Text style={styles.quickPlayIcon}>🎮</Text>
+        <View style={{ marginRight: Spacing.md }}>
+          <QuickPlayIcon size={32} color="#FFFFFF" />
+        </View>
         <View style={styles.quickPlayContent}>
           <Text style={styles.quickPlayTitle}>Quick Play</Text>
           <Text style={styles.quickPlaySubtitle}>Jump into a random game</Text>
         </View>
-        <Text style={styles.quickPlayArrow}>→</Text>
+        <Ionicons name="arrow-forward" size={24} color="#FFFFFF" />
       </Pressable>
 
       {/* Stats Summary */}
@@ -66,7 +70,9 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.categoryCard, pressed && styles.pressed]}
             onPress={() => router.push('/(tabs)/games')}
           >
-            <Text style={styles.categoryIcon}>{cat.icon}</Text>
+            <View style={{ marginBottom: 6 }}>
+              <CategoryVectorIcon category={cat.id} size={28} />
+            </View>
             <Text style={styles.categoryLabel}>{cat.label}</Text>
             <Text style={styles.categoryCount}>
               {GAME_REGISTRY.filter((g) => g.category === cat.id).length}
@@ -84,8 +90,9 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.featuredCard, pressed && styles.pressed]}
             onPress={() => router.push(`/games/${game.id}`)}
           >
-
-            <Text style={styles.featuredIcon}>{game.icon}</Text>
+            <View style={{ marginBottom: 8 }}>
+              <GameBrandIcon gameId={game.id} category={game.category} size={28} containerSize={52} />
+            </View>
             <Text style={styles.featuredName}>{game.name}</Text>
             <Text style={styles.featuredCategory}>{game.category}</Text>
             {game.status === 'coming-soon' && (

@@ -2,15 +2,30 @@
 // GameHub — Tab Navigator Layout
 // ============================================================
 
+import type { ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
-import { Text, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet } from 'react-native';
 import { Colors, Spacing } from '@/constants/theme';
 
-function TabIcon({ icon, focused }: { icon: string; focused: boolean }) {
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+function TabIcon({
+  name,
+  outlineName,
+  focused,
+}: {
+  name: IoniconName;
+  outlineName: IoniconName;
+  focused: boolean;
+}) {
   return (
-    <Text style={[styles.tabIcon, focused && styles.tabIconFocused]}>
-      {icon}
-    </Text>
+    <Ionicons
+      name={focused ? name : outlineName}
+      size={22}
+      color={focused ? Colors.primary : Colors.textMuted}
+      style={[styles.tabIcon, focused && styles.tabIconFocused]}
+    />
   );
 }
 
@@ -29,35 +44,35 @@ export default function TabLayout() {
         name="home"
         options={{
           title: 'Home',
-          tabBarIcon: ({ focused }) => <TabIcon icon="🏠" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="home" outlineName="home-outline" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="games"
         options={{
           title: 'Games',
-          tabBarIcon: ({ focused }) => <TabIcon icon="🎮" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="game-controller" outlineName="game-controller-outline" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="battle"
         options={{
           title: 'Battle',
-          tabBarIcon: ({ focused }) => <TabIcon icon="⚔️" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="shield" outlineName="shield-outline" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="friends"
         options={{
           title: 'Friends',
-          tabBarIcon: ({ focused }) => <TabIcon icon="👥" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="people" outlineName="people-outline" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ focused }) => <TabIcon icon="👤" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="person" outlineName="person-outline" focused={focused} />,
         }}
       />
     </Tabs>

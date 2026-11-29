@@ -7,7 +7,9 @@ import {
   View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
   Alert, ScrollView, Pressable,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, BorderRadius } from '@/constants/theme';
+import { GameBrandIcon } from '@/components/GameBrandIcon';
 
 // ── Types ────────────────────────────────────────────────────
 interface FriendUser {
@@ -63,7 +65,7 @@ export default function FriendsScreen() {
     if (req) {
       setFriends((prev) => [...prev, req.from]);
       setRequests((prev) => prev.filter((r) => r.id !== requestId));
-      Alert.alert('✅ Friend Added!', `${req.from.displayName} is now your friend!`);
+      Alert.alert('Friend Added', `${req.from.displayName} is now your friend!`);
     }
   }, [requests]);
 
@@ -75,13 +77,13 @@ export default function FriendsScreen() {
   // Send friend request
   const handleSendRequest = useCallback(() => {
     if (!findQuery.trim()) return;
-    Alert.alert('📤 Request Sent!', `Friend request sent to "${findQuery.trim()}".\nThey'll see it in their Requests tab.`);
+    Alert.alert('Request Sent', `Friend request sent to "${findQuery.trim()}".\nThey'll see it in their Requests tab.`);
     setFindQuery('');
   }, [findQuery]);
 
   // Challenge friend
   const handleChallenge = useCallback((friend: FriendUser) => {
-    Alert.alert('🎮 Challenge Sent!', `You challenged ${friend.displayName} to a game!\nWaiting for them to accept...`);
+    Alert.alert('Challenge Sent', `You challenged ${friend.displayName} to a game!\nWaiting for them to accept...`);
   }, []);
 
   const getStatusColor = (status: FriendUser['status']) => {
@@ -94,28 +96,49 @@ export default function FriendsScreen() {
 
   const getStatusLabel = (status: FriendUser['status']) => {
     switch (status) {
-      case 'online': return '🟢 Online';
-      case 'in-game': return '🎮 In-Game';
-      case 'offline': return '⚫ Offline';
+      case 'online': return 'Online';
+      case 'in-game': return 'In-Game';
+      case 'offline': return 'Offline';
     }
   };
 
   // ── Tab Navigation ─────────────────────────────────────────
   const renderTabs = () => (
     <View style={styles.tabRow}>
-      {(['friends', 'requests', 'find'] as Tab[]).map((tab) => (
-        <Pressable
-          key={tab}
-          style={[styles.tabBtn, activeTab === tab && styles.tabBtnActive]}
-          onPress={() => setActiveTab(tab)}
-        >
-          <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-            {tab === 'friends' ? `👥 Friends (${friends.length})`
-              : tab === 'requests' ? `📩 Requests (${requests.length})`
-              : '🔍 Find Players'}
-          </Text>
-        </Pressable>
-      ))}
+      {(['friends', 'requests', 'find'] as Tab[]).map((tab) => {
+        const iconName =
+          tab === 'friends'
+            ? 'people-outline'
+            : tab === 'requests'
+            ? 'mail-outline'
+            : 'search-outline';
+        const label =
+          tab === 'friends'
+            ? `Friends (${friends.length})`
+            : tab === 'requests'
+            ? `Requests (${requests.length})`
+            : 'Find Players';
+        return (
+          <Pressable
+            key={tab}
+            style={[
+              styles.tabBtn,
+              activeTab === tab && styles.tabBtnActive,
+              { flexDirection: 'row', justifyContent: 'center', gap: 5 },
+            ]}
+            onPress={() => setActiveTab(tab)}
+          >
+            <Ionicons
+              name={iconName}
+              size={14}
+              color={activeTab === tab ? '#FFFFFF' : Colors.textMuted}
+            />
+            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 
@@ -124,7 +147,7 @@ export default function FriendsScreen() {
     <>
       {/* Search Bar */}
       <View style={styles.searchBox}>
-        <Text style={styles.searchIcon}>🔍</Text>
+        <Ionicons name="search-outline" size={16} color={Colors.textMuted} style={{ marginRight: Spacing.sm }} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search friends..."
@@ -133,19 +156,32 @@ export default function FriendsScreen() {
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
-          <Pressable onPress={() => setSearchQuery('')}>
-            <Text style={styles.clearBtn}>✕</Text>
+          <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+            <Ionicons name="close-circle" size={16} color={Colors.textMuted} />
           </Pressable>
         )}
       </View>
 
       {/* Online Stats */}
-      <View style={styles.onlineStats}>
-        <Text style={styles.onlineStatsText}>
-          🟢 {friends.filter((f) => f.status === 'online').length} Online  •  
-          🎮 {friends.filter((f) => f.status === 'in-game').length} In-Game  •  
-          ⚫ {friends.filter((f) => f.status === 'offline').length} Offline
-        </Text>
+      <View style={[styles.onlineStats, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.success }} />
+          <Text style={styles.onlineStatsText}>
+            {friends.filter((f) => f.status === 'online').length} Online
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name="game-controller" size={12} color={Colors.warning} />
+          <Text style={styles.onlineStatsText}>
+            {friends.filter((f) => f.status === 'in-game').length} In-Game
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.textMuted }} />
+          <Text style={styles.onlineStatsText}>
+            {friends.filter((f) => f.status === 'offline').length} Offline
+          </Text>
+        </View>
       </View>
 
       {/* Friends List */}
@@ -178,22 +214,27 @@ export default function FriendsScreen() {
               style={[
                 styles.challengeBtn,
                 item.status !== 'offline' && styles.challengeBtnActive,
+                { flexDirection: 'row', alignItems: 'center', gap: 4 },
               ]}
               onPress={() => handleChallenge(item)}
               disabled={item.status === 'offline'}
             >
-              <Text style={[
-                styles.challengeBtnText,
-                item.status !== 'offline' && styles.challengeBtnTextActive,
-              ]}>
-                {item.status === 'offline' ? '💤' : '⚔️ Challenge'}
-              </Text>
+              <Ionicons
+                name={item.status === 'offline' ? 'moon-outline' : 'flash'}
+                size={13}
+                color={item.status === 'offline' ? Colors.textMuted : '#FFFFFF'}
+              />
+              {item.status !== 'offline' && (
+                <Text style={[styles.challengeBtnText, styles.challengeBtnTextActive]}>
+                  Challenge
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         )}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={48} color={Colors.textMuted} style={{ marginBottom: Spacing.sm }} />
             <Text style={styles.emptyTitle}>No friends found</Text>
             <Text style={styles.emptyText}>Try a different search</Text>
           </View>
@@ -207,7 +248,7 @@ export default function FriendsScreen() {
     <ScrollView contentContainerStyle={styles.listContainer}>
       {requests.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyIcon}>📭</Text>
+          <Ionicons name="mail-open-outline" size={48} color={Colors.textMuted} style={{ marginBottom: Spacing.sm }} />
           <Text style={styles.emptyTitle}>No Pending Requests</Text>
           <Text style={styles.emptyText}>When someone sends you a friend request, it will appear here.</Text>
         </View>
@@ -227,11 +268,15 @@ export default function FriendsScreen() {
             </View>
 
             <View style={styles.requestActions}>
-              <TouchableOpacity style={styles.acceptBtn} onPress={() => handleAccept(req.id)}>
-                <Text style={styles.acceptBtnText}>✅ Accept</Text>
+              <TouchableOpacity
+                style={[styles.acceptBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
+                onPress={() => handleAccept(req.id)}
+              >
+                <Ionicons name="checkmark-circle" size={14} color="#FFFFFF" />
+                <Text style={styles.acceptBtnText}>Accept</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.rejectBtn} onPress={() => handleReject(req.id)}>
-                <Text style={styles.rejectBtnText}>❌</Text>
+                <Ionicons name="close" size={16} color={Colors.error} />
               </TouchableOpacity>
             </View>
           </View>
@@ -244,7 +289,10 @@ export default function FriendsScreen() {
   const renderFindTab = () => (
     <ScrollView contentContainerStyle={styles.findContainer}>
       <View style={styles.findCard}>
-        <Text style={styles.findCardTitle}>🔍 Find Players by Username</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="person-add-outline" size={18} color={Colors.primary} />
+          <Text style={styles.findCardTitle}>Find Players by Username</Text>
+        </View>
         <Text style={styles.findCardDesc}>
           Enter a GameHub username to send a friend request. They will see your request in their Requests tab.
         </Text>
@@ -259,11 +307,12 @@ export default function FriendsScreen() {
             autoCapitalize="none"
           />
           <TouchableOpacity
-            style={[styles.sendRequestBtn, !findQuery.trim() && styles.disabledBtn]}
+            style={[styles.sendRequestBtn, !findQuery.trim() && styles.disabledBtn, { flexDirection: 'row', gap: 5 }]}
             onPress={handleSendRequest}
             disabled={!findQuery.trim()}
           >
-            <Text style={styles.sendRequestText}>📤 Send</Text>
+            <Ionicons name="send" size={14} color="#FFFFFF" />
+            <Text style={styles.sendRequestText}>Send</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -271,13 +320,13 @@ export default function FriendsScreen() {
       {/* Suggested Players */}
       <Text style={styles.sectionTitle}>Suggested Players</Text>
       {[
-        { name: 'SnakeKing_Pro', level: 22, games: 15, icon: '🐍' },
-        { name: 'BrainMaster', level: 35, games: 28, icon: '🧠' },
-        { name: 'CarromChamp', level: 19, games: 10, icon: '⚪' },
-        { name: 'AimGod_360', level: 40, games: 32, icon: '🎯' },
+        { name: 'SnakeKing_Pro', level: 22, games: 15, gameId: 'snake', category: 'arcade' as const },
+        { name: 'BrainMaster', level: 35, games: 28, gameId: 'mind-lock', category: 'brain' as const },
+        { name: 'CarromChamp', level: 19, games: 10, gameId: 'carrom', category: 'classic' as const },
+        { name: 'AimGod_360', level: 40, games: 32, gameId: 'aim-rush', category: 'reflex' as const },
       ].map((player) => (
         <View key={player.name} style={styles.suggestedCard}>
-          <Text style={styles.suggestedIcon}>{player.icon}</Text>
+          <GameBrandIcon gameId={player.gameId} category={player.category} size={22} containerSize={42} />
           <View style={styles.suggestedInfo}>
             <Text style={styles.suggestedName}>@{player.name}</Text>
             <Text style={styles.suggestedMeta}>Lv.{player.level} • {player.games} games played</Text>
@@ -285,7 +334,7 @@ export default function FriendsScreen() {
           <TouchableOpacity
             style={styles.addFriendBtn}
             onPress={() => {
-              Alert.alert('📤 Request Sent!', `Friend request sent to @${player.name}!`);
+              Alert.alert('Request Sent', `Friend request sent to @${player.name}!`);
             }}
           >
             <Text style={styles.addFriendText}>+ Add</Text>

@@ -4,6 +4,7 @@
 
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography, BorderRadius, Shadows } from '@/constants/theme';
 import { useProfileStore, useAuthStore } from '@/store';
 
@@ -18,7 +19,7 @@ export default function ProfileScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Profile</Text>
         <Pressable onPress={() => router.push('/settings')}>
-          <Text style={styles.settingsIcon}>⚙️</Text>
+          <Ionicons name="settings-outline" size={24} color={Colors.textPrimary} />
         </Pressable>
       </View>
 
@@ -56,24 +57,24 @@ export default function ProfileScreen() {
 
       {/* Sections */}
       <Pressable style={styles.menuItem}>
-        <Text style={styles.menuIcon}>🏆</Text>
+        <Ionicons name="trophy-outline" size={22} color={Colors.warning} style={{ marginRight: Spacing.md }} />
         <Text style={styles.menuText}>Achievements</Text>
-        <Text style={styles.menuArrow}>›</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
       </Pressable>
       <Pressable style={styles.menuItem}>
-        <Text style={styles.menuIcon}>📊</Text>
+        <Ionicons name="stats-chart-outline" size={22} color={Colors.primary} style={{ marginRight: Spacing.md }} />
         <Text style={styles.menuText}>Game Statistics</Text>
-        <Text style={styles.menuArrow}>›</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
       </Pressable>
       <Pressable style={styles.menuItem}>
-        <Text style={styles.menuIcon}>🏅</Text>
+        <Ionicons name="ribbon-outline" size={22} color={Colors.accent} style={{ marginRight: Spacing.md }} />
         <Text style={styles.menuText}>Leaderboards</Text>
-        <Text style={styles.menuArrow}>›</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
       </Pressable>
       <Pressable style={styles.menuItem}>
-        <Text style={styles.menuIcon}>📜</Text>
+        <Ionicons name="time-outline" size={22} color={Colors.info} style={{ marginRight: Spacing.md }} />
         <Text style={styles.menuText}>Match History</Text>
-        <Text style={styles.menuArrow}>›</Text>
+        <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
       </Pressable>
 
       <View style={styles.accountSection}>
