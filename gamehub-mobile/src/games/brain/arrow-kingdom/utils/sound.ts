@@ -2,8 +2,6 @@
 // ARROW KINGDOM: SLIDE ESCAPE — Audio Feedback System
 // ============================================================
 
-import { Audio } from 'expo-av';
-
 let soundEnabled = true;
 
 export const ArrowAudio = {

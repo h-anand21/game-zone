@@ -1,15 +1,29 @@
 // ============================================================
-// Bottle Shoot Blitz — Cached Synthesized WAV Audio (Expo AV)
-// Pre-loads short PCM data URIs once & replays with 0ms latency
+// Bottle Shoot Blitz — Crash-Safe Cached Synthesized Audio
+// Avoids top-level expo-av import so Expo Go / SDK 57 builds
+// without ExponentAV never throw during module initialization.
 // ============================================================
 
-import { Audio } from 'expo-av';
+import { NativeModules } from 'react-native';
+import type { Audio as ExpoAudioNamespace } from 'expo-av';
 
 type SoundKey = 'shot' | 'shatter' | 'armor' | 'nitro' | 'trap' | 'win';
+type SoundInstance = InstanceType<typeof ExpoAudioNamespace.Sound>;
 
 let soundEnabled = true;
-const cachedSounds: Partial<Record<SoundKey, Audio.Sound>> = {};
+const cachedSounds: Partial<Record<SoundKey, SoundInstance>> = {};
 let initPromise: Promise<void> | null = null;
+
+function isExponentAvAvailable(): boolean {
+  try {
+    const expoModules = (
+      globalThis as { expo?: { modules?: Record<string, unknown> } }
+    ).expo?.modules;
+    return Boolean(expoModules?.ExponentAV || NativeModules?.ExponentAV);
+  } catch {
+    return false;
+  }
+}
 
 function encodeBase64Bytes(bytes: Uint8Array): string {
   const chars =
@@ -44,8 +58,8 @@ function buildMonoWavDataUri(samples: Float32Array, sampleRate = 16000): string 
   writeAscii(8, 'WAVE');
   writeAscii(12, 'fmt ');
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);
@@ -66,7 +80,7 @@ function synthesizeSample(key: SoundKey): Float32Array {
   let prng = 4219;
   const noise = () => {
     prng = (prng * 16807) % 2147483647;
-    return (prng / 1073741823.5) - 1;
+    return prng / 1073741823.5 - 1;
   };
 
   if (key === 'shot') {
@@ -75,7 +89,8 @@ function synthesizeSample(key: SoundKey): Float32Array {
     for (let i = 0; i < len; i++) {
       const t = i / sr;
       const crack = Math.exp(-t * 42) * noise() * 0.72;
-      const punch = Math.sin(2 * Math.PI * (145 - t * 650) * t) * Math.exp(-t * 28) * 0.6;
+      const punch =
+        Math.sin(2 * Math.PI * (145 - t * 650) * t) * Math.exp(-t * 28) * 0.6;
       out[i] = (crack + punch) * 0.85;
     }
     return out;
@@ -126,7 +141,8 @@ function synthesizeSample(key: SoundKey): Float32Array {
     const out = new Float32Array(len);
     for (let i = 0; i < len; i++) {
       const t = i / sr;
-      out[i] = Math.sin(2 * Math.PI * (240 - t * 320) * t) * Math.exp(-t * 10) * 0.55;
+      out[i] =
+        Math.sin(2 * Math.PI * (240 - t * 320) * t) * Math.exp(-t * 10) * 0.55;
     }
     return out;
   }
@@ -139,25 +155,34 @@ function synthesizeSample(key: SoundKey): Float32Array {
     const t = i / sr;
     const noteIdx = Math.min(2, Math.floor(t / 0.095));
     const localT = t - noteIdx * 0.095;
-    out[i] = Math.sin(2 * Math.PI * freqs[noteIdx] * t) * Math.exp(-localT * 10) * 0.45;
+    out[i] =
+      Math.sin(2 * Math.PI * freqs[noteIdx] * t) * Math.exp(-localT * 10) * 0.45;
   }
   return out;
 }
 
 async function ensureInitialized(): Promise<void> {
+  if (!isExponentAvAvailable()) return;
   if (initPromise) return initPromise;
+
   initPromise = (async () => {
     try {
-      await Audio.setAudioModeAsync({
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const expoAv = require('expo-av') as { Audio?: typeof ExpoAudioNamespace };
+      const AudioMod = expoAv?.Audio;
+      if (!AudioMod) return;
+
+      await AudioMod.setAudioModeAsync({
         playsInSilentModeIOS: true,
         shouldDuckAndroid: true,
       });
+
       const keys: SoundKey[] = ['shot', 'shatter', 'armor', 'nitro', 'trap', 'win'];
       await Promise.all(
         keys.map(async (k) => {
           try {
             const uri = buildMonoWavDataUri(synthesizeSample(k));
-            const { sound } = await Audio.Sound.createAsync(
+            const { sound } = await AudioMod.Sound.createAsync(
               { uri },
               { volume: k === 'shot' ? 0.55 : 0.65 }
             );
@@ -167,6 +192,7 @@ async function ensureInitialized(): Promise<void> {
       );
     } catch {}
   })();
+
   return initPromise;
 }
 
