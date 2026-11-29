@@ -53,7 +53,9 @@ export function getSectorUnderBall(
   towerAngle: number
 ): { sectorIndex: number; sectorType: HelixSectorType; localAngle: number } {
   const localAngle = getLocalAngleUnderBall(towerAngle, ring.spinOffset);
-  const sectorIndex = Math.floor(localAngle / SECTOR_ANGLE_RAD) % SECTORS_PER_RING;
+  const sectorIndex =
+    Math.floor(normalizePositiveAngle(localAngle + 1e-7) / SECTOR_ANGLE_RAD) %
+    SECTORS_PER_RING;
   const sectorType = ring.sectors[sectorIndex] || 'safe';
   return { sectorIndex, sectorType, localAngle };
 }
@@ -72,7 +74,7 @@ export function createHelixGameState(
     levelNumber: cfg.levelNumber,
     themeId: cfg.themeId,
     skinId,
-    towerAngle: 0,
+    towerAngle: -SECTOR_ANGLE_RAD * 0.5,
     rings: cfg.rings.map((r) => ({ ...r, sectors: [...r.sectors], decals: [] })),
     totalPassableRings: cfg.totalPassableRings,
     finishY: cfg.finishY,
