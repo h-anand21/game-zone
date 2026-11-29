@@ -1,7 +1,8 @@
 // ============================================================
-// Bottle Shoot Blitz — Tactical Gunmetal HUD & Bullet Fire Button
-// Screenshot-matched top wing bar ("5/5" | radar core | "TIME: 12S"),
-// compact corner controls, and bottom-right ruby Bullet Trigger.
+// Bottle Shoot Blitz — Armored Chamfered Wing HUD & Ruby Trigger
+// Exact screenshot geometry: diagonal hex gunmetal & crimson wing
+// chassis framing the circular radar core ("5/5 | Core | TIME: 12S")
+// + glossy ruby cartridge trigger in bottom-right thumb zone.
 // ============================================================
 
 import React from 'react';
@@ -10,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, {
   Defs,
+  LinearGradient as SvgLinearGradient,
   RadialGradient,
   Stop,
   Circle,
@@ -36,6 +38,9 @@ interface SniperHudProps {
   onOpenPause: () => void;
 }
 
+const WING_BAR_W = 304;
+const WING_BAR_H = 62;
+
 const BulletFireButton: React.FC<{ onPressIn: () => void }> = React.memo(({ onPressIn }) => (
   <Pressable
     onPressIn={onPressIn}
@@ -45,56 +50,72 @@ const BulletFireButton: React.FC<{ onPressIn: () => void }> = React.memo(({ onPr
       pressed && styles.fireButtonPressed,
     ]}
   >
-    <Svg width={86} height={86} viewBox="0 0 86 86">
+    <Svg width={90} height={90} viewBox="0 0 90 90">
       <Defs>
         <RadialGradient id="bf-ruby" cx="38%" cy="32%" r="68%">
-          <Stop offset="0%" stopColor="#FCA5A5" />
-          <Stop offset="35%" stopColor="#EF4444" />
-          <Stop offset="82%" stopColor="#B91C1C" />
+          <Stop offset="0%" stopColor="#FECACA" />
+          <Stop offset="32%" stopColor="#EF4444" />
+          <Stop offset="80%" stopColor="#B91C1C" />
           <Stop offset="100%" stopColor="#7F1D1D" />
         </RadialGradient>
+        <SvgLinearGradient id="bf-metal" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0%" stopColor="#FFFFFF" />
+          <Stop offset="55%" stopColor="#CBD5E1" />
+          <Stop offset="100%" stopColor="#64748B" />
+        </SvgLinearGradient>
       </Defs>
 
-      {/* Outer translucent rim halo + cardinal tick marks (like screenshots) */}
+      {/* Outer translucent rim halo + 4 tactical cross notches */}
       <Circle
-        cx="43"
-        cy="43"
-        r="40"
-        fill="rgba(185, 28, 28, 0.25)"
-        stroke="rgba(255, 255, 255, 0.6)"
-        strokeWidth={1.6}
+        cx="45"
+        cy="45"
+        r="41.5"
+        fill="rgba(185, 28, 28, 0.24)"
+        stroke="rgba(255, 255, 255, 0.72)"
+        strokeWidth={1.8}
       />
-      <Line x1="43" y1="1.5" x2="43" y2="7" stroke="#FCA5A5" strokeWidth={2.5} strokeLinecap="round" />
-      <Line x1="43" y1="79" x2="43" y2="84.5" stroke="#FCA5A5" strokeWidth={2.5} strokeLinecap="round" />
-      <Line x1="1.5" y1="43" x2="7" y2="43" stroke="#FCA5A5" strokeWidth={2.5} strokeLinecap="round" />
-      <Line x1="79" y1="43" x2="84.5" y2="43" stroke="#FCA5A5" strokeWidth={2.5} strokeLinecap="round" />
+      <Line x1="45" y1="1.5" x2="45" y2="7.5" stroke="#FCA5A5" strokeWidth={2.6} strokeLinecap="round" />
+      <Line x1="45" y1="82.5" x2="45" y2="88.5" stroke="#FCA5A5" strokeWidth={2.6} strokeLinecap="round" />
+      <Line x1="1.5" y1="45" x2="7.5" y2="45" stroke="#FCA5A5" strokeWidth={2.6} strokeLinecap="round" />
+      <Line x1="82.5" y1="45" x2="88.5" y2="45" stroke="#FCA5A5" strokeWidth={2.6} strokeLinecap="round" />
 
-      {/* Glossy Ruby Dome Button */}
+      {/* Glossy Ruby Crystal Dome */}
       <Circle
-        cx="43"
-        cy="43"
-        r="32"
+        cx="45"
+        cy="45"
+        r="34"
         fill="url(#bf-ruby)"
         stroke="#450A0A"
-        strokeWidth={2}
+        strokeWidth={2.2}
+      />
+      <Circle
+        cx="45"
+        cy="45"
+        r="30.5"
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.22)"
+        strokeWidth={1.2}
       />
 
-      {/* Crisp Specular Arc Highlight */}
+      {/* Glossy Crystal Crescent Reflection */}
       <Path
-        d="M 22 30 A 24 24 0 0 1 56 19"
+        d="M 22 31 A 25 25 0 0 1 60 19"
         fill="none"
-        stroke="rgba(255, 255, 255, 0.65)"
-        strokeWidth={3.2}
+        stroke="rgba(255, 255, 255, 0.7)"
+        strokeWidth={3.4}
         strokeLinecap="round"
       />
 
-      {/* Diagonal Silver-White Bullet Silhouette Icon */}
-      <G transform="translate(43, 43) rotate(45)">
+      {/* 3D Tilted Metallic Bullet Cartridge Silhouette */}
+      <G transform="translate(45, 45) rotate(42)">
         <Path
-          d="M -6 14 L -6 -3 C -6 -10 -3 -16 0 -19 C 3 -16 6 -10 6 -3 L 6 14 Z"
-          fill="#FFFFFF"
+          d="M -5.8 14 L -5.8 -3 C -5.8 -10 -3 -16.5 0 -20 C 3 -16.5 5.8 -10 5.8 -3 L 5.8 14 Z"
+          fill="url(#bf-metal)"
+          stroke="#450A0A"
+          strokeWidth={1}
         />
-        <Rect x="-6.5" y="15.5" width="13" height="3.5" rx={1} fill="#FECACA" />
+        <Rect x="-3" y="-12" width="1.8" height="23" fill="#FFFFFF" opacity={0.65} />
+        <Rect x="-6.4" y="15.5" width="12.8" height="3.8" rx={1} fill="#E2E8F0" stroke="#450A0A" strokeWidth={0.8} />
       </G>
     </Svg>
   </Pressable>
@@ -169,41 +190,72 @@ export const SniperHud: React.FC<SniperHudProps> = React.memo(
           </View>
         </View>
 
-        {/* 2. SCREENSHOT-MATCHED TACTICAL WING BAR ("5/5" | LASER CORE | "TIME: 12S") */}
-        <View pointerEvents="box-none" style={styles.wingBarContainer}>
-          <View style={styles.wingLeft} pointerEvents="none">
-            <Text style={styles.wingText}>
-              {remainingBottles}/{totalBottles}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={onOpenStages}
-            style={({ pressed }) => [styles.radarMedallion, pressed && styles.pressed]}
-          >
-            <Svg width={56} height={56} viewBox="0 0 56 56">
+        {/* 2. SCULPTED HEX-CHAMFERED WING BAR HUD ("5/5" | RADAR | "TIME: 12S") */}
+        <View pointerEvents="box-none" style={styles.wingBarOuter}>
+          <View style={styles.wingBarFrame}>
+            <Svg width={WING_BAR_W} height={WING_BAR_H} viewBox={`0 0 ${WING_BAR_W} ${WING_BAR_H}`}>
               <Defs>
+                <SvgLinearGradient id="wb-steel" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0%" stopColor="#27272A" />
+                  <Stop offset="45%" stopColor="#121216" />
+                  <Stop offset="100%" stopColor="#09090B" />
+                </SvgLinearGradient>
+                <SvgLinearGradient id="wb-urgent" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0%" stopColor="#7F1D1D" />
+                  <Stop offset="100%" stopColor="#450A0A" />
+                </SvgLinearGradient>
                 <RadialGradient id="hud-core" cx="50%" cy="50%" r="50%">
                   <Stop offset="0%" stopColor="#EF4444" />
-                  <Stop offset="45%" stopColor="#991B1B" />
+                  <Stop offset="48%" stopColor="#991B1B" />
                   <Stop offset="100%" stopColor="#09090B" />
                 </RadialGradient>
               </Defs>
-              <Circle cx="28" cy="28" r="25" fill="#18181B" stroke="#DC2626" strokeWidth={2.2} />
-              <Circle cx="28" cy="28" r="20" fill="url(#hud-core)" stroke="#3F3F46" strokeWidth={1.5} />
-              <Circle cx="28" cy="28" r="11" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={1} strokeDasharray="3,3" />
-              <Polygon points="28,4 25,8 31,8" fill="#EF4444" />
-              <Polygon points="28,52 25,48 31,48" fill="#EF4444" />
-            </Svg>
-          </Pressable>
 
-          <View
-            style={[styles.wingRight, isUrgent && styles.wingRightUrgent]}
-            pointerEvents="none"
-          >
-            <Text style={[styles.wingText, isUrgent && styles.wingTextUrgent]}>
-              TIME: {timeRemainingSec}S
-            </Text>
+              {/* Left Chamfered Armored Wing Plate */}
+              <Polygon
+                points="10,14 128,14 128,48 10,48 2,40 2,22"
+                fill="url(#wb-steel)"
+                stroke="#DC2626"
+                strokeWidth={2}
+              />
+              <Line x1="14" y1="18" x2="112" y2="18" stroke="rgba(255,255,255,0.16)" strokeWidth={1} />
+
+              {/* Right Chamfered Armored Wing Plate */}
+              <Polygon
+                points="176,14 294,14 302,22 302,40 294,48 176,48"
+                fill={isUrgent ? 'url(#wb-urgent)' : 'url(#wb-steel)'}
+                stroke={isUrgent ? '#F87171' : '#DC2626'}
+                strokeWidth={2}
+              />
+              <Line x1="192" y1="18" x2="290" y2="18" stroke="rgba(255,255,255,0.16)" strokeWidth={1} />
+
+              {/* Center Circular Glowing Laser Radar Core */}
+              <Circle cx="152" cy="31" r="28" fill="#18181B" stroke="#DC2626" strokeWidth={2.4} />
+              <Circle cx="152" cy="31" r="22.5" fill="url(#hud-core)" stroke="#3F3F46" strokeWidth={1.6} />
+              <Circle cx="152" cy="31" r="14" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={1} strokeDasharray="3,3" />
+              <Circle cx="152" cy="31" r="7" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={0.9} />
+              <Polygon points="152,4.5 149,9 155,9" fill="#EF4444" />
+              <Polygon points="152,57.5 149,53 155,53" fill="#EF4444" />
+              <Polygon points="125.5,31 130,28 130,34" fill="#EF4444" />
+              <Polygon points="178.5,31 174,28 174,34" fill="#EF4444" />
+            </Svg>
+
+            {/* Left Counter Overlay ("5/5") */}
+            <View style={styles.wingLeftLabel} pointerEvents="none">
+              <Text style={styles.wingText}>
+                {remainingBottles}/{totalBottles}
+              </Text>
+            </View>
+
+            {/* Center Tap Hotspot -> Stages */}
+            <Pressable onPress={onOpenStages} style={styles.centerHotspot} />
+
+            {/* Right Timer Overlay ("TIME: 12S") */}
+            <View style={styles.wingRightLabel} pointerEvents="none">
+              <Text style={[styles.wingText, isUrgent && styles.wingTextUrgent]}>
+                TIME: {timeRemainingSec}S
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -219,7 +271,7 @@ export const SniperHud: React.FC<SniperHudProps> = React.memo(
 
         {/* 4. STAGE 1 ONBOARDING HINT (Fades out automatically after first shot) */}
         {stageNumber === 1 && shotsFired === 0 && (
-          <View pointerEvents="none" style={[styles.hintWrap, { bottom: Math.max(138, insets.bottom + 124) }]}>
+          <View pointerEvents="none" style={[styles.hintWrap, { bottom: Math.max(142, insets.bottom + 128) }]}>
             <View style={styles.hintPill}>
               <Text style={styles.hintText}>Drag Anywhere to Aim • Tap Bullet to Shoot</Text>
             </View>
@@ -231,7 +283,7 @@ export const SniperHud: React.FC<SniperHudProps> = React.memo(
           pointerEvents="box-none"
           style={[
             styles.fireAnchor,
-            { bottom: Math.max(38, insets.bottom + 26) },
+            { bottom: Math.max(36, insets.bottom + 24) },
           ]}
         >
           <BulletFireButton onPressIn={onShoot} />
@@ -302,62 +354,53 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  wingBarContainer: {
-    flexDirection: 'row',
+  wingBarOuter: {
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  wingBarFrame: {
+    width: WING_BAR_W,
+    height: WING_BAR_H,
+    position: 'relative',
+  },
+  wingLeftLabel: {
+    position: 'absolute',
+    left: 6,
+    top: 14,
+    width: 118,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 14,
-    paddingHorizontal: 22,
   },
-  wingLeft: {
-    flex: 1,
-    maxWidth: 132,
-    height: 36,
-    backgroundColor: '#141418',
-    borderTopLeftRadius: 8,
-    borderBottomLeftRadius: 8,
-    borderWidth: 1.8,
-    borderRightWidth: 0,
-    borderColor: '#DC2626',
+  wingRightLabel: {
+    position: 'absolute',
+    right: 6,
+    top: 14,
+    width: 118,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: -10,
-    paddingRight: 10,
   },
-  wingRight: {
-    flex: 1,
-    maxWidth: 132,
-    height: 36,
-    backgroundColor: '#141418',
-    borderTopRightRadius: 8,
-    borderBottomRightRadius: 8,
-    borderWidth: 1.8,
-    borderLeftWidth: 0,
-    borderColor: '#DC2626',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: -10,
-    paddingLeft: 10,
-  },
-  wingRightUrgent: {
-    backgroundColor: '#450A0A',
-    borderColor: '#F87171',
+  centerHotspot: {
+    position: 'absolute',
+    left: 124,
+    top: 3,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
   },
   wingText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 14.5,
     fontWeight: '900',
-    letterSpacing: 0.7,
+    letterSpacing: 0.6,
   },
   wingTextUrgent: {
     color: '#FCA5A5',
   },
-  radarMedallion: {
-    zIndex: 5,
-  },
   scoreRow: {
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 6,
   },
   scorePill: {
     flexDirection: 'row',
@@ -401,11 +444,11 @@ const styles = StyleSheet.create({
   },
   fireAnchor: {
     position: 'absolute',
-    right: 22,
+    right: 20,
   },
   fireButtonWrap: {
-    width: 86,
-    height: 86,
+    width: 90,
+    height: 90,
     alignItems: 'center',
     justifyContent: 'center',
   },

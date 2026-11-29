@@ -1,8 +1,9 @@
 // ============================================================
-// Bottle Shoot Blitz — Tactical 4-Turret Sniper Scope & Rifle
-// Matches reference screenshots: canted red laser reticle,
-// 4 angled turret drums, walnut stock + rail barrel + shooter hands
-// with spring recoil animation and golden muzzle flash.
+// Bottle Shoot Blitz — High-Detail 3D Optical Scope & Rifle
+// Matches reference screenshots: recessed 3D scope tube, 4 sculpted
+// knurled turret drums, canted laser crosshair, perspective Picatinny
+// rail barrel + hooded front sight, and comic-inked shooter hands.
+// Static SVG groups are React.memo-isolated for steady 60fps recoil.
 // ============================================================
 
 import React from 'react';
@@ -34,6 +35,384 @@ interface ScopeReticleLayerProps {
 
 const TURRET_ANGLES_DEG = [-48, 34, 134, 218];
 
+const StaticRifleAndHands: React.FC<{
+  width: number;
+  height: number;
+  skinId: RifleSkinId;
+}> = React.memo(({ width, height, skinId }) => {
+  const skin = RIFLE_SKINS[skinId] || RIFLE_SKINS.walnut_crimson;
+  const cx = width * 0.5;
+  const cy = height * 0.49;
+  const rIn = Math.min(width * 0.305, 114);
+  const rOut = rIn + 15;
+  const railStartY = cy + rOut - 6;
+
+  // Perspective Picatinny rail notches tapering narrower upward toward the scope
+  const railTiers = [0, 1, 2, 3, 4, 5, 6];
+
+  return (
+    <G>
+      {/* Muzzle barrel & front iron sight peeking slightly inside scope bottom (matches screenshots) */}
+      <Path
+        d={`M ${(cx - 8).toFixed(1)} ${(railStartY + 12).toFixed(1)} L ${(cx - 4.2).toFixed(
+          1
+        )} ${(cy + rIn - 2).toFixed(1)} L ${(cx - 2.2).toFixed(1)} ${(cy + rIn - 12).toFixed(
+          1
+        )} L ${(cx + 2.2).toFixed(1)} ${(cy + rIn - 12).toFixed(1)} L ${(cx + 4.2).toFixed(
+          1
+        )} ${(cy + rIn - 2).toFixed(1)} L ${(cx + 8).toFixed(1)} ${(railStartY + 12).toFixed(1)} Z`}
+        fill="url(#sc-barrel)"
+        stroke="#09090B"
+        strokeWidth={1.5}
+      />
+      {/* Front sight post vertical blade */}
+      <Rect
+        x={cx - 1.3}
+        y={cy + rIn - 18}
+        width={2.6}
+        height={8}
+        rx={1}
+        fill="#18181B"
+        stroke="#52525B"
+        strokeWidth={0.6}
+      />
+
+      {/* Walnut Rifle Forend & Main Stock in 1-point perspective */}
+      <Path
+        d={`M ${(cx - 44).toFixed(1)} ${(height + 26).toFixed(1)} L ${(cx - 24).toFixed(1)} ${(
+          railStartY + 34
+        ).toFixed(1)} L ${(cx - 11).toFixed(1)} ${(railStartY + 8).toFixed(1)} L ${(
+          cx + 11
+        ).toFixed(1)} ${(railStartY + 8).toFixed(1)} L ${(cx + 24).toFixed(1)} ${(
+          railStartY + 34
+        ).toFixed(1)} L ${(cx + 44).toFixed(1)} ${(height + 26).toFixed(1)} Z`}
+        fill="url(#sc-wood)"
+        stroke="#271305"
+        strokeWidth={2.2}
+      />
+      {/* Wood grain & top beveled cheek contour */}
+      <Path
+        d={`M ${(cx - 28).toFixed(1)} ${(height + 20).toFixed(1)} L ${(cx - 16).toFixed(
+          1
+        )} ${(railStartY + 42).toFixed(1)} M ${(cx + 28).toFixed(1)} ${(height + 20).toFixed(
+          1
+        )} L ${(cx + 16).toFixed(1)} ${(railStartY + 42).toFixed(1)}`}
+        stroke="#78350F"
+        strokeWidth={1.6}
+        opacity={0.7}
+      />
+
+      {/* Dark Fluted Top Scope Rail & Receiver */}
+      <Path
+        d={`M ${(cx - 19).toFixed(1)} ${(height + 22).toFixed(1)} L ${(cx - 9).toFixed(1)} ${(
+          railStartY + 6
+        ).toFixed(1)} L ${(cx + 9).toFixed(1)} ${(railStartY + 6).toFixed(1)} L ${(
+          cx + 19
+        ).toFixed(1)} ${(height + 22).toFixed(1)} Z`}
+        fill="url(#sc-barrel)"
+        stroke="#09090B"
+        strokeWidth={1.8}
+      />
+
+      {/* Perspective Picatinny Rail Cross-Slots */}
+      {railTiers.map((idx) => {
+        const yPos = railStartY + 18 + idx * 17;
+        if (yPos > height - 16) return null;
+        const halfW = 7 + idx * 1.15;
+        return (
+          <Rect
+            key={`pr-${idx}`}
+            x={cx - halfW}
+            y={yPos}
+            width={halfW * 2}
+            height={7.5}
+            rx={1.5}
+            fill="#09090B"
+            stroke="#3F3F46"
+            strokeWidth={0.7}
+          />
+        );
+      })}
+
+      {/* Right Shooter Grip Hand wrapping rifle forend */}
+      <Path
+        d={`M ${(cx + 15).toFixed(1)} ${(railStartY + 38).toFixed(1)} Q ${(cx + 39).toFixed(
+          1
+        )} ${(railStartY + 34).toFixed(1)} ${(cx + 42).toFixed(1)} ${(railStartY + 68).toFixed(
+          1
+        )} Q ${(cx + 41).toFixed(1)} ${(railStartY + 96).toFixed(1)} ${(cx + 20).toFixed(
+          1
+        )} ${(railStartY + 104).toFixed(1)} L ${(cx + 16).toFixed(1)} ${(railStartY + 72).toFixed(
+          1
+        )} Z`}
+        fill="#E0AC69"
+        stroke="#3B1E08"
+        strokeWidth={2}
+      />
+      {/* Finger separation lines & shading on right hand */}
+      <Path
+        d={`M ${(cx + 21).toFixed(1)} ${(railStartY + 56).toFixed(1)} Q ${(cx + 32).toFixed(
+          1
+        )} ${(railStartY + 54).toFixed(1)} ${(cx + 39).toFixed(1)} ${(railStartY + 58).toFixed(
+          1
+        )} M ${(cx + 21).toFixed(1)} ${(railStartY + 76).toFixed(1)} Q ${(cx + 31).toFixed(
+          1
+        )} ${(railStartY + 74).toFixed(1)} ${(cx + 38).toFixed(1)} ${(railStartY + 78).toFixed(1)}`}
+        stroke="#8C5828"
+        strokeWidth={1.5}
+        fill="none"
+      />
+
+      {/* Left Support Hand with Thumb Crest & Knuckles */}
+      <Path
+        d={`M ${(cx - 14).toFixed(1)} ${(railStartY + 30).toFixed(1)} Q ${(cx - 38).toFixed(
+          1
+        )} ${(railStartY + 28).toFixed(1)} ${(cx - 46).toFixed(1)} ${(railStartY + 58).toFixed(
+          1
+        )} Q ${(cx - 49).toFixed(1)} ${(railStartY + 86).toFixed(1)} ${(cx - 24).toFixed(
+          1
+        )} ${(railStartY + 96).toFixed(1)} L ${(cx - 14).toFixed(1)} ${(railStartY + 86).toFixed(
+          1
+        )} Z`}
+        fill="#E8B98A"
+        stroke="#3B1E08"
+        strokeWidth={2}
+      />
+      {/* Thumb & Palm Shadow Contour on Left Hand */}
+      <Path
+        d={`M ${(cx - 17).toFixed(1)} ${(railStartY + 36).toFixed(1)} Q ${(cx - 28).toFixed(
+          1
+        )} ${(railStartY + 46).toFixed(1)} ${(cx - 25).toFixed(1)} ${(railStartY + 64).toFixed(
+          1
+        )} M ${(cx - 44).toFixed(1)} ${(railStartY + 62).toFixed(1)} Q ${(cx - 34).toFixed(
+          1
+        )} ${(railStartY + 62).toFixed(1)} ${(cx - 26).toFixed(1)} ${(railStartY + 68).toFixed(1)}`}
+        stroke="#8C5828"
+        strokeWidth={1.6}
+        fill="none"
+      />
+
+      {/* Folded Olive-Drab Jacket Sleeve rising from bottom-left */}
+      <Path
+        d={`M ${(cx - 108).toFixed(1)} ${(height + 26).toFixed(1)} L ${(cx - 58).toFixed(1)} ${(
+          railStartY + 74
+        ).toFixed(1)} Q ${(cx - 36).toFixed(1)} ${(railStartY + 88).toFixed(1)} ${(
+          cx - 12
+        ).toFixed(1)} ${(railStartY + 88).toFixed(1)} L ${(cx - 38).toFixed(1)} ${(
+          height + 26
+        ).toFixed(1)} Z`}
+        fill={skin.sleeveColor}
+        stroke="#1A2E05"
+        strokeWidth={2.2}
+      />
+      {/* Sleeve Cuff Shadow Folds */}
+      <Path
+        d={`M ${(cx - 72).toFixed(1)} ${(railStartY + 104).toFixed(1)} Q ${(cx - 48).toFixed(
+          1
+        )} ${(railStartY + 112).toFixed(1)} ${(cx - 22).toFixed(1)} ${(
+          railStartY + 104
+        ).toFixed(1)}`}
+        stroke="#142304"
+        strokeWidth={2}
+        opacity={0.6}
+        fill="none"
+      />
+    </G>
+  );
+});
+
+StaticRifleAndHands.displayName = 'StaticRifleAndHands';
+
+const StaticScopeHousing: React.FC<{
+  cx: number;
+  cy: number;
+  rIn: number;
+  rOut: number;
+  skinId: RifleSkinId;
+}> = React.memo(({ cx, cy, rIn, rOut, skinId }) => {
+  const skin = RIFLE_SKINS[skinId] || RIFLE_SKINS.walnut_crimson;
+
+  return (
+    <G>
+      {/* Inner Optic Vignette Shadow Ring + Subtle Glass Highlight */}
+      <Circle cx={cx} cy={cy} r={rIn} fill="url(#sc-vignette)" />
+      <Path
+        d={`M ${(cx + rIn * 0.52).toFixed(1)} ${(cy - rIn * 0.72).toFixed(
+          1
+        )} A ${rIn} ${rIn} 0 0 1 ${(cx + rIn * 0.86).toFixed(1)} ${(cy - rIn * 0.14).toFixed(1)}`}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.48)"
+        strokeWidth={3.4}
+        strokeLinecap="round"
+      />
+
+      {/* Precision Canted Crosshair Wires (~17 deg tactical cant matching screenshots) */}
+      <G transform={`rotate(17 ${cx.toFixed(1)} ${cy.toFixed(1)})`}>
+        <Line
+          x1={cx - rIn + 2}
+          y1={cy}
+          x2={cx + rIn - 2}
+          y2={cy}
+          stroke="rgba(15, 23, 42, 0.78)"
+          strokeWidth={1.1}
+        />
+        <Line
+          x1={cx}
+          y1={cy - rIn + 2}
+          x2={cx}
+          y2={cy + rIn - 2}
+          stroke="rgba(15, 23, 42, 0.78)"
+          strokeWidth={1.1}
+        />
+        {/* Outer Heavy Black Post Accents & Crimson Tips */}
+        <Line
+          x1={cx - rIn + 2}
+          y1={cy}
+          x2={cx - rIn * 0.56}
+          y2={cy}
+          stroke={skin.scopeInnerTrim}
+          strokeWidth={2}
+        />
+        <Line
+          x1={cx + rIn * 0.56}
+          y1={cy}
+          x2={cx + rIn - 2}
+          y2={cy}
+          stroke={skin.scopeInnerTrim}
+          strokeWidth={2}
+        />
+        <Line
+          x1={cx}
+          y1={cy - rIn + 2}
+          x2={cx}
+          y2={cy - rIn * 0.56}
+          stroke={skin.scopeInnerTrim}
+          strokeWidth={2}
+        />
+        <Line
+          x1={cx}
+          y1={cy + rIn * 0.56}
+          x2={cx}
+          y2={cy + rIn - 2}
+          stroke={skin.scopeInnerTrim}
+          strokeWidth={2}
+        />
+      </G>
+
+      {/* Center Red Laser Aiming Dot */}
+      <Circle cx={cx} cy={cy} r={6} fill={skin.laserColor} opacity={0.28} />
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={2.9}
+        fill={skin.laserColor}
+        stroke="#FFFFFF"
+        strokeWidth={0.7}
+      />
+
+      {/* Deep 3D Recessed Inner Gunmetal Tube Bezel */}
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={rIn + 2}
+        fill="none"
+        stroke="#09090B"
+        strokeWidth={4.5}
+      />
+      {/* Main Brushed Metal Outer Ring */}
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={(rIn + rOut) / 2}
+        fill="none"
+        stroke="url(#sc-ring)"
+        strokeWidth={rOut - rIn - 2}
+      />
+      {/* Anodized Crimson Chamfer Trim */}
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={rIn + 3.8}
+        fill="none"
+        stroke={skin.scopeInnerTrim}
+        strokeWidth={2.2}
+      />
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={rOut - 0.5}
+        fill="none"
+        stroke="#09090B"
+        strokeWidth={2}
+      />
+      {/* Metallic Outer Rim Specular Sheen */}
+      <Path
+        d={`M ${(cx - rOut * 0.65).toFixed(1)} ${(cy - rOut * 0.68).toFixed(
+          1
+        )} A ${rOut} ${rOut} 0 0 1 ${(cx + rOut * 0.28).toFixed(1)} ${(
+          cy -
+          rOut * 0.92
+        ).toFixed(1)}`}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.42)"
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
+
+      {/* 4 Inner Cardinal Red Rangefinder Triangles */}
+      <Polygon
+        points={`${cx.toFixed(1)},${(cy - rIn + 7).toFixed(1)} ${(cx - 4).toFixed(1)},${(
+          cy -
+          rIn +
+          0.5
+        ).toFixed(1)} ${(cx + 4).toFixed(1)},${(cy - rIn + 0.5).toFixed(1)}`}
+        fill={skin.scopeInnerTrim}
+      />
+      <Polygon
+        points={`${cx.toFixed(1)},${(cy + rIn - 7).toFixed(1)} ${(cx - 4).toFixed(1)},${(
+          cy +
+          rIn -
+          0.5
+        ).toFixed(1)} ${(cx + 4).toFixed(1)},${(cy + rIn - 0.5).toFixed(1)}`}
+        fill={skin.scopeInnerTrim}
+      />
+
+      {/* 4 Sculpted 3D Cylindrical Knurled Turret Knobs */}
+      {TURRET_ANGLES_DEG.map((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        const dist = rOut + 5;
+        const tx = cx + Math.cos(rad) * dist;
+        const ty = cy + Math.sin(rad) * dist;
+        return (
+          <G
+            key={`tur-${deg}`}
+            transform={`translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) rotate(${(
+              deg + 90
+            ).toFixed(1)})`}
+          >
+            {/* Base flange & crimson anodized collar */}
+            <Rect x={-13} y={0} width={26} height={8} rx={2} fill="#18181B" stroke="#09090B" strokeWidth={1.3} />
+            <Rect x={-13} y={2} width={26} height={3} fill={skin.scopeInnerTrim} />
+            {/* Main knurled cylindrical dial drum */}
+            <Rect x={-16} y={-13} width={32} height={14} rx={3.5} fill="#27272A" stroke="#09090B" strokeWidth={1.6} />
+            <Rect x={-14} y={-12} width={8} height={12} rx={1.5} fill="rgba(255,255,255,0.14)" />
+            {/* Knurled grip ribs */}
+            <Line x1={-11} y1={-12} x2={-11} y2={0} stroke="#09090B" strokeWidth={1.8} />
+            <Line x1={-5.5} y1={-12} x2={-5.5} y2={0} stroke="#52525B" strokeWidth={1.8} />
+            <Line x1={0} y1={-12} x2={0} y2={0} stroke="#09090B" strokeWidth={1.8} />
+            <Line x1={5.5} y1={-12} x2={5.5} y2={0} stroke="#52525B" strokeWidth={1.8} />
+            <Line x1={11} y1={-12} x2={11} y2={0} stroke="#09090B" strokeWidth={1.8} />
+            {/* Dial Top Bevel Cap */}
+            <Rect x={-13.5} y={-15.5} width={27} height={3.5} rx={1.5} fill="#3F3F46" stroke="#09090B" strokeWidth={1} />
+          </G>
+        );
+      })}
+    </G>
+  );
+});
+
+StaticScopeHousing.displayName = 'StaticScopeHousing';
+
 export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
   ({
     width,
@@ -48,36 +427,40 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
     const cx = width * 0.5;
     const cy = height * 0.49;
     const rIn = Math.min(width * 0.305, 114);
-    const rOut = rIn + 14;
+    const rOut = rIn + 15;
 
     const kickY = recoil * 15;
     const kickScopeY = recoil * 7;
-    const muzzleBottomY = cy + rOut - 2;
-    const showFlash = muzzleFlashMs > 0;
-    const showHitMarker = hitMarkerMs > 0;
+    const muzzleTipY = cy + rIn - 8;
 
     return (
       <View style={[styles.wrap, { width, height }]} pointerEvents="none">
         <Svg width={width} height={height}>
           <Defs>
             <SvgLinearGradient id="sc-ring" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0%" stopColor="#3F3F46" />
-              <Stop offset="35%" stopColor={skin.scopeOuter} />
-              <Stop offset="75%" stopColor="#09090B" />
+              <Stop offset="0%" stopColor="#52525B" />
+              <Stop offset="32%" stopColor={skin.scopeOuter} />
+              <Stop offset="70%" stopColor="#09090B" />
               <Stop offset="100%" stopColor="#3F3F46" />
             </SvgLinearGradient>
 
+            <RadialGradient id="sc-vignette" cx="50%" cy="50%" r="50%">
+              <Stop offset="78%" stopColor="rgba(0,0,0,0)" />
+              <Stop offset="94%" stopColor="rgba(9,9,11,0.22)" />
+              <Stop offset="100%" stopColor="rgba(9,9,11,0.52)" />
+            </RadialGradient>
+
             <SvgLinearGradient id="sc-barrel" x1="0" y1="0" x2="1" y2="0">
               <Stop offset="0%" stopColor="#09090B" />
-              <Stop offset="40%" stopColor={skin.barrelRail} />
-              <Stop offset="65%" stopColor={skin.barrelColor} />
+              <Stop offset="38%" stopColor={skin.barrelRail} />
+              <Stop offset="66%" stopColor={skin.barrelColor} />
               <Stop offset="100%" stopColor="#09090B" />
             </SvgLinearGradient>
 
             <SvgLinearGradient id="sc-wood" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0%" stopColor="#78350F" />
-              <Stop offset="45%" stopColor={skin.stockWood} />
-              <Stop offset="100%" stopColor="#78350F" />
+              <Stop offset="0%" stopColor="#6B3410" />
+              <Stop offset="42%" stopColor={skin.stockWood} />
+              <Stop offset="100%" stopColor="#5C2D0C" />
             </SvgLinearGradient>
 
             <RadialGradient id="sc-flash" cx="50%" cy="50%" r="50%">
@@ -87,217 +470,34 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
             </RadialGradient>
           </Defs>
 
-          {/* 1. FIRST-PERSON SNIPER RIFLE & SHOOTER HANDS (Recoil Animated) */}
+          {/* 1. First-Person Perspective Sniper Rifle & Shooter Hands */}
           <G transform={`translate(0, ${kickY.toFixed(1)})`}>
-            {/* Optional Muzzle Flash at barrel tip under scope */}
-            {showFlash && (
-              <G transform={`translate(${cx.toFixed(1)}, ${(muzzleBottomY - 6).toFixed(1)})`}>
-                <Circle cx={0} cy={0} r={34} fill="url(#sc-flash)" opacity={0.9} />
+            {muzzleFlashMs > 0 && (
+              <G transform={`translate(${cx.toFixed(1)}, ${muzzleTipY.toFixed(1)})`}>
+                <Circle cx={0} cy={0} r={34} fill="url(#sc-flash)" opacity={0.92} />
                 <Polygon
                   points="0,-28 6,-8 26,-10 9,4 18,22 0,9 -18,22 -9,4 -26,-10 -6,-8"
                   fill="#FEF9C3"
-                  opacity={0.85}
+                  opacity={0.86}
                 />
               </G>
             )}
-
-            {/* Wooden Rifle Forend & Main Stock tapering up toward scope */}
-            <Path
-              d={`M ${(cx - 32).toFixed(1)} ${(height + 24).toFixed(1)} L ${(cx - 18).toFixed(
-                1
-              )} ${(cy + rOut + 24).toFixed(1)} L ${(cx - 9).toFixed(1)} ${(
-                cy +
-                rOut +
-                6
-              ).toFixed(1)} L ${(cx + 9).toFixed(1)} ${(cy + rOut + 6).toFixed(1)} L ${(
-                cx + 18
-              ).toFixed(1)} ${(cy + rOut + 24).toFixed(1)} L ${(cx + 32).toFixed(1)} ${(
-                height + 24
-              ).toFixed(1)} Z`}
-              fill="url(#sc-wood)"
-              stroke="#271305"
-              strokeWidth={2}
-            />
-
-            {/* Dark Fluted Receiver Barrel & Front Sight */}
-            <Path
-              d={`M ${(cx - 14).toFixed(1)} ${(height + 20).toFixed(1)} L ${(cx - 7.5).toFixed(
-                1
-              )} ${(cy + rOut + 4).toFixed(1)} L ${(cx - 4).toFixed(1)} ${(
-                muzzleBottomY - 6
-              ).toFixed(1)} L ${(cx + 4).toFixed(1)} ${(muzzleBottomY - 6).toFixed(1)} L ${(
-                cx + 7.5
-              ).toFixed(1)} ${(cy + rOut + 4).toFixed(1)} L ${(cx + 14).toFixed(1)} ${(
-                height + 20
-              ).toFixed(1)} Z`}
-              fill="url(#sc-barrel)"
-              stroke="#09090B"
-              strokeWidth={1.6}
-            />
-
-            {/* Fluted Picatinny Rail Slots along center barrel */}
-            {Array.from({ length: 6 }).map((_, idx) => {
-              const slotY = cy + rOut + 18 + idx * 18;
-              if (slotY > height - 20) return null;
-              return (
-                <Rect
-                  key={`rail-${idx}`}
-                  x={cx - 6}
-                  y={slotY}
-                  width={12}
-                  height={6}
-                  rx={1.5}
-                  fill="#09090B"
-                  opacity={0.75}
-                />
-              );
-            })}
-
-            {/* Right Thumb/Hand Supporting Rifle Forend */}
-            <Path
-              d={`M ${(cx + 12).toFixed(1)} ${(cy + rOut + 36).toFixed(1)} Q ${(cx + 36).toFixed(
-                1
-              )} ${(cy + rOut + 38).toFixed(1)} ${(cx + 34).toFixed(1)} ${(
-                cy +
-                rOut +
-                78
-              ).toFixed(1)} L ${(cx + 14).toFixed(1)} ${(cy + rOut + 88).toFixed(1)} Z`}
-              fill="#DFA670"
-              stroke="#43230C"
-              strokeWidth={1.6}
-            />
-
-            {/* Left Support Hand + Olive Jacket Sleeve (matching screenshots) */}
-            <Path
-              d={`M ${(cx - 12).toFixed(1)} ${(cy + rOut + 32).toFixed(1)} Q ${(cx - 38).toFixed(
-                1
-              )} ${(cy + rOut + 34).toFixed(1)} ${(cx - 42).toFixed(1)} ${(
-                cy +
-                rOut +
-                76
-              ).toFixed(1)} L ${(cx - 14).toFixed(1)} ${(cy + rOut + 84).toFixed(1)} Z`}
-              fill="#E5B280"
-              stroke="#43230C"
-              strokeWidth={1.6}
-            />
-            <Path
-              d={`M ${(cx - 26).toFixed(1)} ${(cy + rOut + 64).toFixed(1)} L ${(cx - 44).toFixed(
-                1
-              )} ${(cy + rOut + 62).toFixed(1)}`}
-              stroke="#8C5828"
-              strokeWidth={1.3}
-            />
-            <Path
-              d={`M ${(cx - 102).toFixed(1)} ${(height + 24).toFixed(1)} L ${(cx - 56).toFixed(
-                1
-              )} ${(cy + rOut + 72).toFixed(1)} L ${(cx - 12).toFixed(1)} ${(
-                cy +
-                rOut +
-                86
-              ).toFixed(1)} L ${(cx - 48).toFixed(1)} ${(height + 24).toFixed(1)} Z`}
-              fill={skin.sleeveColor}
-              stroke="#1A2E05"
-              strokeWidth={1.8}
-            />
+            <StaticRifleAndHands width={width} height={height} skinId={skinId} />
           </G>
 
-          {/* 2. CENTER OPTICAL SNIPER SCOPE RING + 4 TURRET DRUMS */}
+          {/* 2. Center 3D Tactile Sniper Scope Housing & Hit Marker */}
           <G transform={`translate(0, ${kickScopeY.toFixed(1)})`}>
-            {/* Subtle glass tint & lens rim gleam inside scope */}
-            <Circle
+            <StaticScopeHousing
               cx={cx}
               cy={cy}
-              r={rIn}
-              fill="rgba(255, 255, 255, 0.03)"
-              stroke="rgba(255,255,255,0.28)"
-              strokeWidth={1}
+              rIn={rIn}
+              rOut={rOut}
+              skinId={skinId}
             />
-            <Path
-              d={`M ${(cx + rIn * 0.55).toFixed(1)} ${(cy - rIn * 0.68).toFixed(
-                1
-              )} A ${rIn} ${rIn} 0 0 1 ${(cx + rIn * 0.84).toFixed(1)} ${(
-                cy -
-                rIn * 0.16
-              ).toFixed(1)}`}
-              fill="none"
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-
-            {/* Angled Canted Fine Crosshairs (~16° lens cant matching screenshots) */}
-            <G transform={`rotate(16 ${cx.toFixed(1)} ${cy.toFixed(1)})`}>
-              <Line
-                x1={cx - rIn + 3}
-                y1={cy}
-                x2={cx + rIn - 3}
-                y2={cy}
-                stroke="rgba(15, 23, 42, 0.72)"
-                strokeWidth={1.15}
-              />
-              <Line
-                x1={cx}
-                y1={cy - rIn + 3}
-                x2={cx}
-                y2={cy + rIn - 3}
-                stroke="rgba(15, 23, 42, 0.72)"
-                strokeWidth={1.15}
-              />
-              {/* Subtle red crosshair accent segments near edge */}
-              <Line
-                x1={cx - rIn * 0.72}
-                y1={cy}
-                x2={cx - rIn * 0.45}
-                y2={cy}
-                stroke={skin.scopeInnerTrim}
-                strokeWidth={1.4}
-                opacity={0.75}
-              />
-              <Line
-                x1={cx + rIn * 0.45}
-                y1={cy}
-                x2={cx + rIn * 0.72}
-                y2={cy}
-                stroke={skin.scopeInnerTrim}
-                strokeWidth={1.4}
-                opacity={0.75}
-              />
-              <Line
-                x1={cx}
-                y1={cy - rIn * 0.72}
-                x2={cx}
-                y2={cy - rIn * 0.45}
-                stroke={skin.scopeInnerTrim}
-                strokeWidth={1.4}
-                opacity={0.75}
-              />
-              <Line
-                x1={cx}
-                y1={cy + rIn * 0.45}
-                x2={cx}
-                y2={cy + rIn * 0.72}
-                stroke={skin.scopeInnerTrim}
-                strokeWidth={1.4}
-                opacity={0.75}
-              />
-            </G>
-
-            {/* Glowing Dead-Center Crimson Laser Dot */}
-            <Circle cx={cx} cy={cy} r={6.5} fill={skin.laserColor} opacity={0.28} />
-            <Circle
-              cx={cx}
-              cy={cy}
-              r={2.9}
-              fill={skin.laserColor}
-              stroke="#FFFFFF"
-              strokeWidth={0.7}
-            />
-
-            {/* Crisp Impact Hit Marker "X" */}
-            {showHitMarker && (
+            {hitMarkerMs > 0 && (
               <G
                 stroke={hitMarkerCritical ? '#FACC15' : '#FFFFFF'}
-                strokeWidth={2.4}
+                strokeWidth={2.5}
                 strokeLinecap="round"
               >
                 <Line x1={cx - 14} y1={cy - 14} x2={cx - 6} y2={cy - 6} />
@@ -306,76 +506,6 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
                 <Line x1={cx + 14} y1={cy + 14} x2={cx + 6} y2={cy + 6} />
               </G>
             )}
-
-            {/* Heavy Metallic Scope Housing Ring */}
-            <Circle
-              cx={cx}
-              cy={cy}
-              r={(rIn + rOut) / 2}
-              fill="none"
-              stroke="url(#sc-ring)"
-              strokeWidth={rOut - rIn}
-            />
-            <Circle
-              cx={cx}
-              cy={cy}
-              r={rIn + 1.5}
-              fill="none"
-              stroke={skin.scopeInnerTrim}
-              strokeWidth={2.2}
-            />
-            <Circle
-              cx={cx}
-              cy={cy}
-              r={rOut}
-              fill="none"
-              stroke="#09090B"
-              strokeWidth={1.8}
-            />
-
-            {/* 4 Cardinal Tiny Crimson Pointer Triangles Inside Bezel */}
-            <Polygon
-              points={`${cx.toFixed(1)},${(cy - rIn + 7).toFixed(1)} ${(cx - 4).toFixed(1)},${(
-                cy -
-                rIn +
-                1
-              ).toFixed(1)} ${(cx + 4).toFixed(1)},${(cy - rIn + 1).toFixed(1)}`}
-              fill={skin.scopeInnerTrim}
-            />
-            <Polygon
-              points={`${cx.toFixed(1)},${(cy + rIn - 7).toFixed(1)} ${(cx - 4).toFixed(1)},${(
-                cy +
-                rIn -
-                1
-              ).toFixed(1)} ${(cx + 4).toFixed(1)},${(cy + rIn - 1).toFixed(1)}`}
-              fill={skin.scopeInnerTrim}
-            />
-
-            {/* 4 Angled Knurled Windage & Elevation Turret Knobs */}
-            {TURRET_ANGLES_DEG.map((deg) => {
-              const rad = (deg * Math.PI) / 180;
-              const dist = rOut + 5;
-              const tx = cx + Math.cos(rad) * dist;
-              const ty = cy + Math.sin(rad) * dist;
-              return (
-                <G
-                  key={`tur-${deg}`}
-                  transform={`translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) rotate(${(
-                    deg + 90
-                  ).toFixed(1)})`}
-                >
-                  {/* Base neck collar with crimson trim band */}
-                  <Rect x={-11} y={-2} width={22} height={9} rx={2} fill="#18181B" stroke="#09090B" strokeWidth={1.2} />
-                  <Rect x={-11} y={4} width={22} height={3} fill={skin.scopeInnerTrim} />
-                  {/* Knurled outer cap */}
-                  <Rect x={-14} y={-11} width={28} height={12} rx={3} fill="#27272A" stroke="#09090B" strokeWidth={1.4} />
-                  <Line x1={-8} y1={-10} x2={-8} y2={0} stroke="#52525B" strokeWidth={2} />
-                  <Line x1={-2} y1={-10} x2={-2} y2={0} stroke="#52525B" strokeWidth={2} />
-                  <Line x1={4} y1={-10} x2={4} y2={0} stroke="#52525B" strokeWidth={2} />
-                  <Line x1={10} y1={-10} x2={10} y2={0} stroke="#52525B" strokeWidth={2} />
-                </G>
-              );
-            })}
           </G>
         </Svg>
       </View>
