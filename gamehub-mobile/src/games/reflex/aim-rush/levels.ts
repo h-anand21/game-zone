@@ -54,6 +54,7 @@ function makeBottle(
     x,
     baseX: x,
     yBase,
+    anchorY: yBase,
     height: Math.round(68 * scale),
     hitHalfWidth: Math.round(20 * scale),
     hp: maxHp,

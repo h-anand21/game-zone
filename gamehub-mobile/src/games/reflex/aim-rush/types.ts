@@ -22,6 +22,7 @@ export interface BottleTarget {
   x: number;
   baseX: number;
   yBase: number;
+  anchorY: number;
   height: number;
   hitHalfWidth: number;
   hp: number;
