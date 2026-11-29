@@ -82,11 +82,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'background', description: 'Lock your tactical sniper scope on desert bottles & clear blitz shooting stages!',
   },
   {
-    id: 'one-tap', name: 'One Tap', category: 'reflex',
+    id: 'one-tap', name: 'Rope Bottle Shot', category: 'reflex',
     offline: true, multiplayer: false, route: '/games/one-tap',
-    icon: '👆', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 10000, minDuration: 3, maxDuration: 120 },
-    saveSupport: 'none', description: 'Perfect timing, one tap',
+    icon: '🍾', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 999999999, minDuration: 2, maxDuration: 14400 },
+    saveSupport: 'background', description: 'Time one-tap pistol shots to shatter swinging rope bottles before ammo runs out!',
   },
   {
     id: 'dont-tap-wrong', name: "Don't Tap Wrong", category: 'reflex',
