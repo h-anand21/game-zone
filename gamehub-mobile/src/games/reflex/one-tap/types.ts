@@ -1,125 +1,123 @@
 // ============================================================
-// ONE TAP: PRECISION GAME — Types
-// Strict TypeScript definitions for the entire game architecture
+// Rope Bottle Shot — Types & Persistent Save Schema (One Tap)
 // ============================================================
 
-export type OneTapGameState =
-  | 'splash'
-  | 'home'
-  | 'mode_select'
-  | 'how_to_play'
-  | 'touch_demo'
-  | 'countdown'
-  | 'gameplay'
-  | 'playing'
-  | 'paused'
-  | 'result'
-  | 'new_best'
-  | 'daily'
-  | 'stats'
-  | 'settings';
+export type RopeBottleKind = 'crimson' | 'gold' | 'emerald' | 'decoy';
 
-export type OneTapScreen = OneTapGameState;
+export type GalleryThemeId =
+  | 'void_black'
+  | 'warehouse_beam'
+  | 'crimson_alley'
+  | 'cyan_underground';
 
-export type GameModeId =
-  | 'classic'
-  | 'endless'
-  | 'rush'
-  | 'daily'
-  | 'zen'
-  | 'hardcore'
-  | 'chaos';
+export type PistolSkinId =
+  | 'matte_tactical'
+  | 'desert_brass'
+  | 'crimson_viper'
+  | 'chrome_agent';
 
-export type HitTier = 'perfect' | 'great' | 'good' | 'miss';
+export interface SwingingBottle {
+  id: string;
+  kind: RopeBottleKind;
+  restAngle: number; // Fan resting angle (rad, 0 = vertical center)
+  ropeLength: number; // Distance from overhead pivot to bottle neck loop
+  bottleHalfH: number; // Half visual bottle height along rope vector
+  hitHalfW: number; // Lateral hit tolerance around bottle centerline
+  scale: number;
+  swingAmp: number; // Pendulum amplitude (rad)
+  swingFreq: number; // Oscillation angular velocity (rad/s)
+  phaseOffset: number; // Phase shift (rad) — 0 for synchronized fan, PI for counter-swing
+  angle: number; // Current live pendulum angle (rad)
+  knotX: number; // World X of rope loop relative to reticle center (0, 0)
+  knotY: number; // World Y of rope loop relative to reticle center (0, 0)
+  x: number; // World X of bottle center relative to reticle center
+  y: number; // World Y of bottle center relative to reticle center
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  cracked: boolean;
+  ropeDropProgress: number; // 0 = attached, 0..1 severed recoil progress
+}
 
-export interface GameModeConfig {
-  id: GameModeId;
-  title: string;
-  subtitle: string;
-  badge: string;
-  description: string;
-  speedLabel: string;
-  totalRounds?: number; // 10 for classic, undefined for endless
-  isLocked?: boolean;
-  lockRequirement?: string;
-  baseSpeed: number; // Oscillation speed in Hz
-  targetWidthMultiplier: number;
-  dangerZones?: boolean;
+export interface GlassShardFx {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  vRot: number;
+  size: number;
   color: string;
+  ageMs: number;
 }
 
-export interface TargetZoneData {
-  start: number; // 0.0 to 1.0 (normalized track position)
-  width: number; // 0.08 to 0.30
-  center: number; // start + width / 2
-  perfectWidth: number; // subzone for perfect
-  greatWidth: number; // subzone for great
-  goodWidth: number; // subzone for good
+export interface ShellCasingFx {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  vRot: number;
+  ageMs: number;
 }
 
-export interface HitEvaluation {
-  tier: HitTier;
-  distanceFromCenter: number; // in normalized units
-  scorePoints: number;
-  comboMultiplier: number;
-  feverMultiplier: number;
-  totalPointsAwarded: number;
-  timestamp: number;
-  reactionTimeMs: number;
+export interface RopeFloatingPopup {
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  ageMs: number;
 }
 
-export interface OneTapUserProfile {
-  totalRuns: number;
-  totalGamesPlayed: number;
-  personalBestScore: number;
-  previousBestScore: number;
-  bestCombo: number;
-  maxComboRecorded: number;
-  bestAccuracy: number;
-  lifetimeAccuracy: number;
-  fastestReactionMs: number;
-  averageReactionMs: number;
-  totalPerfects: number;
-  totalPerfectHits: number;
-  totalGreats: number;
-  totalGoods: number;
-  totalMisses: number;
-  totalCoins: number;
+export type StageOutcomeStatus = 'playing' | 'won' | 'lost';
+
+export interface PendulumStageBlueprint {
+  stageNumber: number;
+  themeId: GalleryThemeId;
+  ammo: number;
+  bottles: SwingingBottle[];
+  requiredHits: number;
+}
+
+export interface RopeBlitzState {
+  stageNumber: number;
+  status: StageOutcomeStatus;
+  themeId: GalleryThemeId;
+  skinId: PistolSkinId;
+
+  ammoRemaining: number;
+  initialAmmo: number;
+  bottles: SwingingBottle[];
+  requiredHits: number;
+  hitsScored: number;
+  shotsFired: number;
+  shotsConnected: number;
+  streak: number;
+  bestStreak: number;
+  score: number;
+  coinsEarnedThisStage: number;
+
+  elapsedMs: number;
+  recoil: number; // 0..1 slide & grip kick
+  muzzleFlashMs: number;
+  hitMarkerMs: number;
+  hitMarkerCritical: boolean;
+  shakeMs: number;
+
+  shards: GlassShardFx[];
+  casings: ShellCasingFx[];
+  popups: RopeFloatingPopup[];
+}
+
+export interface PersistentRopeSave {
+  currentStage: number;
+  unlockedStage: number;
+  bestScore: number;
   coins: number;
-  totalXp: number;
-  xp: number;
-  unlockedModes: GameModeId[];
-  tutorialCompleted: boolean;
-  dailyChallengeBest: number;
-  lastPlayedDate?: string;
-}
-
-export interface OneTapSettings {
-  soundEnabled: boolean;
-  musicEnabled: boolean;
-  hapticsEnabled: boolean;
-  reducedMotion: boolean;
-  visualFxLevel: 'low' | 'medium' | 'high';
-}
-
-export interface OneTapRunResult {
-  mode: GameModeId;
-  finalScore: number;
-  isNewPersonalBest?: boolean;
-  previousBest?: number;
-  scoreDifference?: number;
-  rank: 'S' | 'A' | 'B' | 'C' | 'D';
-  accuracyPercentage: number;
-  perfectCount: number;
-  greatCount: number;
-  goodCount: number;
-  missCount: number;
-  maxCombo: number;
-  totalRoundsPlayed: number;
-  totalDurationSeconds?: number;
-  timeElapsedSeconds: number;
-  averageReactionTimeMs: number;
-  earnedCoins: number;
-  earnedXp: number;
-  earnedStars: number;
+  selectedSkin: PistolSkinId;
+  unlockedSkins: PistolSkinId[];
+  pinnedThemeId: GalleryThemeId | 'auto';
 }
