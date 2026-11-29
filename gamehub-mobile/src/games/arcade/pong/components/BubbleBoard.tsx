@@ -47,25 +47,80 @@ interface BubbleBoardProps {
 
 export const PILLAR_WIDTH = 10;
 
-export const BubbleBoard: React.FC<BubbleBoardProps> = ({
-  grid,
-  boardWidth,
-  boardHeight,
-  bubbleDiameter,
-  cameraTopRow,
-  aimRay,
-  activeProjectile,
-  projectilePos,
-  particles,
-  fallingBubbles,
-  popups,
-  lightningBeamY,
-  fireballBurst,
-  isBusy,
-  onAimChange,
-  onShoot,
-  onEffectsDone,
-}) => {
+interface StaticBubbleGridLayerProps {
+  grid: HexGrid;
+  cameraTopRow: number;
+  bubbleDiameter: number;
+  boardHeight: number;
+  targetRow: number;
+  targetCol: number;
+}
+
+const StaticBubbleGridLayer: React.FC<StaticBubbleGridLayerProps> = React.memo(
+  ({ grid, cameraTopRow, bubbleDiameter, boardHeight, targetRow, targetCol }) => {
+    const radius = bubbleDiameter / 2;
+    return (
+      <>
+        {grid.map((rowArr, r) => {
+          if (r < cameraTopRow) return null;
+          return rowArr.map((cell, c) => {
+            if (!cell) return null;
+            const center = getCellCenter(r, c, bubbleDiameter, cameraTopRow);
+            if (center.y < -bubbleDiameter || center.y > boardHeight + bubbleDiameter) {
+              return null;
+            }
+            const isTarget = targetRow === r && targetCol === c;
+
+            return (
+              <View
+                key={cell.id}
+                pointerEvents="none"
+                style={[
+                  styles.bubbleWrap,
+                  {
+                    left: center.x - radius,
+                    top: center.y - radius,
+                  },
+                ]}
+              >
+                <BubbleSprite
+                  size={bubbleDiameter}
+                  color={cell.color}
+                  kind={cell.kind}
+                  hasFirefly={cell.hasFirefly}
+                  isHighlighted={isTarget}
+                />
+              </View>
+            );
+          });
+        })}
+      </>
+    );
+  }
+);
+
+StaticBubbleGridLayer.displayName = 'StaticBubbleGridLayer';
+
+export const BubbleBoard: React.FC<BubbleBoardProps> = React.memo(
+  ({
+    grid,
+    boardWidth,
+    boardHeight,
+    bubbleDiameter,
+    cameraTopRow,
+    aimRay,
+    activeProjectile,
+    projectilePos,
+    particles,
+    fallingBubbles,
+    popups,
+    lightningBeamY,
+    fireballBurst,
+    isBusy,
+    onAimChange,
+    onShoot,
+    onEffectsDone,
+  }) => {
   const playWidth = Math.max(200, boardWidth - PILLAR_WIDTH * 2);
   const originX = playWidth / 2;
   const originY = boardHeight - bubbleDiameter * 0.45;
@@ -244,41 +299,15 @@ export const BubbleBoard: React.FC<BubbleBoardProps> = ({
           )}
         </Svg>
 
-        {/* Active Staggered Hex Grid Bubbles */}
-        {grid.map((rowArr, r) => {
-          if (r < cameraTopRow) return null;
-          return rowArr.map((cell, c) => {
-            if (!cell) return null;
-            const center = getCellCenter(r, c, bubbleDiameter, cameraTopRow);
-            if (center.y < -bubbleDiameter || center.y > boardHeight + bubbleDiameter) {
-              return null;
-            }
-            const isTarget =
-              aimRay?.hitCoord?.row === r && aimRay?.hitCoord?.col === c;
-
-            return (
-              <View
-                key={cell.id}
-                pointerEvents="none"
-                style={[
-                  styles.bubbleWrap,
-                  {
-                    left: center.x - radius,
-                    top: center.y - radius,
-                  },
-                ]}
-              >
-                <BubbleSprite
-                  size={bubbleDiameter}
-                  color={cell.color}
-                  kind={cell.kind}
-                  hasFirefly={cell.hasFirefly}
-                  isHighlighted={isTarget}
-                />
-              </View>
-            );
-          });
-        })}
+        {/* Isolated Static Hex Grid Bubbles (zero re-render during projectile flight) */}
+        <StaticBubbleGridLayer
+          grid={grid}
+          cameraTopRow={cameraTopRow}
+          bubbleDiameter={bubbleDiameter}
+          boardHeight={boardHeight}
+          targetRow={aimRay?.hitCoord?.row ?? -1}
+          targetCol={aimRay?.hitCoord?.col ?? -1}
+        />
 
         {/* Active Launched Projectile in Flight */}
         {activeProjectile && projectilePos && (
@@ -326,7 +355,10 @@ export const BubbleBoard: React.FC<BubbleBoardProps> = ({
       </LinearGradient>
     </View>
   );
-};
+  }
+);
+
+BubbleBoard.displayName = 'BubbleBoard';
 
 const styles = StyleSheet.create({
   boardFrame: {

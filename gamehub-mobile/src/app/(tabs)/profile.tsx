@@ -72,7 +72,7 @@ export default function ProfileScreen() {
         <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
       </Pressable>
       <Pressable style={styles.menuItem}>
-        <Ionicons name="time-outline" size={22} color={Colors.info} style={{ marginRight: Spacing.md }} />
+        <Ionicons name="time-outline" size={22} color="#38BDF8" style={{ marginRight: Spacing.md }} />
         <Text style={styles.menuText}>Match History</Text>
         <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
       </Pressable>

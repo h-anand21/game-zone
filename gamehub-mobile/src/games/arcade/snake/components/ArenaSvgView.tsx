@@ -94,8 +94,8 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
     }
 
     // Visible foods: strictly culled & prioritized (slain loot first, capped at 48)
-    const lootVisible = [];
-    const pelletVisible = [];
+    const lootVisible: ArenaState['foods'] = [];
+    const pelletVisible: ArenaState['foods'] = [];
     for (let i = 0; i < state.foods.length; i++) {
       const f = state.foods[i];
       if (!isVisible(f.x, f.y, 30)) continue;

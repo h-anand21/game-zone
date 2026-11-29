@@ -6,7 +6,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, FlatList, Pressable, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Spacing, BorderRadius, Typography, Shadows, CATEGORY_COLORS } from '@/constants/theme';
+import { Colors, Spacing, BorderRadius, Typography, CATEGORY_COLORS } from '@/constants/theme';
 import { GAME_REGISTRY, GAME_CATEGORIES } from '@/constants/games';
 import type { GameCategory, GameConfig } from '@/constants/types';
 import { GameBrandIcon, CategoryVectorIcon } from '@/components/GameBrandIcon';

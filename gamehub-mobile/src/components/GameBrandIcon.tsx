@@ -101,6 +101,8 @@ export const GameBrandIcon: React.FC<GameBrandIconProps> = React.memo(
   }
 );
 
+GameBrandIcon.displayName = 'GameBrandIcon';
+
 interface CategoryVectorIconProps {
   category: GameCategory;
   size?: number;
@@ -119,6 +121,8 @@ export const CategoryVectorIcon: React.FC<CategoryVectorIconProps> = React.memo(
     );
   }
 );
+
+CategoryVectorIcon.displayName = 'CategoryVectorIcon';
 
 export const QuickPlayIcon: React.FC<{ size?: number; color?: string }> = ({
   size = 28,
