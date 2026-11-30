@@ -1,154 +1,149 @@
 // ============================================================
-// DON'T TAP WRONG — Core Engine Unit Tests
-// Tests board generation, deterministic seeding, scoring, and telemetry
+// Fun Race 3D — Jest Unit Tests (Don't Tap Wrong Slot)
 // ============================================================
 
 import {
-  generateBoard,
-  generatePracticeBoard,
-  getDailySeed,
-  generateTileGrid,
-} from '../engine/boardGenerator';
-import {
-  calculateAccuracy,
-  getStreakMilestone,
-  getGradeForScore,
-  evaluateRunTelemetry,
-} from '../engine/gameEngine';
-import { DTW_MODES } from '../config';
+  createFunRaceState,
+  stepFunRaceTick,
+  evaluateObstacleDanger,
+  getPlayerLivePlacement,
+} from '../logic';
+import { createParkourCourse, sampleCourseAt } from '../levels';
 
-describe("Don't Tap Wrong — Engine & Rules", () => {
-  describe('Board Generation', () => {
-    it('generates a 3x3 board containing exactly 9 tiles with unique keys', () => {
-      const mode = DTW_MODES.classic;
-      const { tiles, revision } = generateBoard(mode);
+describe('Fun Race 3D — Parkour Course & Physics', () => {
+  test('Stage 1 builds valid curved spline course with 4 racers & obstacles', () => {
+    const course = createParkourCourse(1, 'auto');
+    expect(course.stageNumber).toBe(1);
+    expect(course.totalLength).toBeGreaterThan(600);
+    expect(course.obstacles.some((o) => o.kind === 'skull_spinner')).toBe(true);
 
-      expect(tiles).toHaveLength(9);
-      expect(revision).toBeGreaterThan(0);
+    const state = createFunRaceState(1);
+    expect(state.runners).toHaveLength(4);
+    expect(state.runners[0].isPlayer).toBe(true);
+    expect(state.status).toBe('countdown');
+  });
 
-      const keys = new Set(tiles.map((t) => t.key));
-      expect(keys.size).toBe(9);
-    });
+  test('Higher stages unlock climbing towers, cannons, pink sweepers & turntables', () => {
+    const allObstacles = new Set<string>();
+    for (let st = 1; st <= 10; st++) {
+      const bp = createParkourCourse(st, 'auto');
+      bp.obstacles.forEach((o) => allObstacles.add(o.kind));
+    }
+    expect(allObstacles.has('skull_spinner')).toBe(true);
+    expect(allObstacles.has('climb_crusher')).toBe(true);
+    expect(allObstacles.has('trapeze_cannon')).toBe(true);
+    expect(allObstacles.has('pink_sweeper')).toBe(true);
+    expect(allObstacles.has('bumper_turntable')).toBe(true);
+    expect(allObstacles.has('lifebuoy_ring')).toBe(true);
+    expect(allObstacles.has('boost_pad')).toBe(true);
+  });
 
-    it('always guarantees at least 1 safe green tile and at least 1 danger red tile', () => {
-      const mode = DTW_MODES.classic;
+  test('Hold-to-Run sprints forward and Release stops runner smoothly', () => {
+    let state = createFunRaceState(1);
+    // Advance past countdown (1.6s)
+    for (let i = 0; i < 45; i++) {
+      state = stepFunRaceTick(state, 40).nextState;
+    }
+    expect(state.status).toBe('racing');
 
-      for (let i = 0; i < 50; i++) {
-        const { tiles } = generateBoard(mode);
-        const safeCount = tiles.filter((t) => t.type === 'safe').length;
-        const dangerCount = tiles.filter((t) => t.type === 'danger').length;
+    const startS = state.runners[0].s;
+    state = { ...state, playerHeld: true };
+    for (let i = 0; i < 15; i++) {
+      state = stepFunRaceTick(state, 32).nextState;
+    }
+    const movedS = state.runners[0].s;
+    expect(movedS).toBeGreaterThan(startS + 30);
 
-        expect(safeCount).toBeGreaterThanOrEqual(1);
-        expect(dangerCount).toBeGreaterThanOrEqual(1);
-        expect(safeCount + dangerCount).toBeLessThanOrEqual(9);
+    // Release stops player velocity back down cleanly
+    state = { ...state, playerHeld: false };
+    for (let i = 0; i < 12; i++) {
+      state = stepFunRaceTick(state, 32).nextState;
+    }
+    expect(state.runners[0].speed).toBeLessThan(15);
+  });
+
+  test('Speed boost pad increases runner velocity and grants boostTimerMs', () => {
+    let state = createFunRaceState(1);
+    const boostObs = state.obstacles.find((o) => o.kind === 'boost_pad')!;
+    expect(boostObs).toBeDefined();
+
+    state = {
+      ...state,
+      status: 'racing',
+      countdownMs: 0,
+      playerHeld: true,
+      runners: state.runners.map((r, i) =>
+        i === 0 ? { ...r, s: boostObs.sCenter - 2, speed: r.baseSpeed } : r
+      ),
+    };
+
+    const tick = stepFunRaceTick(state, 32);
+    expect(tick.playerBoosted).toBe(true);
+    expect(tick.nextState.runners[0].boostTimerMs).toBeGreaterThan(800);
+  });
+
+  test('Obstacle collision triggers water splash knockout & checkpoint respawn', () => {
+    let state = createFunRaceState(1);
+    const pinkObs = state.obstacles.find((o) => o.kind === 'pink_sweeper')!;
+    expect(pinkObs).toBeDefined();
+
+    // Find a time tSec when pink_sweeper is actively across deck
+    let hitTimeMs = 0;
+    for (let ms = 0; ms < 4000; ms += 50) {
+      if (evaluateObstacleDanger(pinkObs, pinkObs.sCenter, 0, ms / 1000)) {
+        hitTimeMs = ms;
+        break;
       }
-    });
+    }
+    expect(hitTimeMs).toBeGreaterThan(0);
 
-    it('generates identical board sequence when using the same daily seed', () => {
-      const seed = getDailySeed('2026-10-09');
-      const mode = DTW_MODES.daily;
+    const cpSample = sampleCourseAt(state.samples, pinkObs.sCenter);
+    state = {
+      ...state,
+      status: 'racing',
+      countdownMs: 0,
+      elapsedMs: hitTimeMs,
+      playerHeld: true,
+      runners: state.runners.map((r, i) =>
+        i === 0
+          ? {
+              ...r,
+              s: pinkObs.sCenter - 1,
+              checkpointS: cpSample.checkpointS,
+            }
+          : r
+      ),
+    };
 
-      const boardA = generateBoard(mode, 0, seed, 0);
-      const boardB = generateBoard(mode, 0, seed, 0);
+    const koRes = stepFunRaceTick(state, 20);
+    expect(koRes.playerKnockedOut).toBe(true);
+    expect(koRes.nextState.runners[0].knockedOutTimerMs).toBeGreaterThan(500);
+    expect(koRes.nextState.particles.length).toBeGreaterThan(0);
 
-      const typesA = boardA.tiles.map((t) => t.type);
-      const typesB = boardB.tiles.map((t) => t.type);
-
-      expect(typesA).toEqual(typesB);
-    });
-
-    it('supports practice board generation for steps 1, 2, and 3', () => {
-      const step1 = generatePracticeBoard(1);
-      expect(step1).toHaveLength(9);
-      expect(step1[4].type).toBe('safe'); // Center tile
-
-      const step2 = generatePracticeBoard(2);
-      expect(step2).toHaveLength(9);
-      expect(step2.some((t) => t.type === 'safe')).toBe(true);
-      expect(step2.some((t) => t.type === 'danger')).toBe(true);
-
-      const step3 = generatePracticeBoard(3);
-      expect(step3).toHaveLength(9);
-      expect(step3.filter((t) => t.type === 'safe').length).toBe(2);
-      expect(step3.filter((t) => t.type === 'danger').length).toBe(2);
-    });
-
-    it('supports backward-compatible generateTileGrid', () => {
-      const grid = generateTileGrid(9);
-      expect(grid).toHaveLength(9);
-      expect(grid.some((t) => t.type === 'correct')).toBe(true);
-      expect(grid.some((t) => t.type === 'wrong')).toBe(true);
-    });
+    // Step past respawn recovery (760ms) -> snaps back cleanly to checkpoint
+    let cur = koRes.nextState;
+    for (let i = 0; i < 25; i++) {
+      cur = stepFunRaceTick(cur, 35).nextState;
+    }
+    expect(cur.runners[0].knockedOutTimerMs).toBe(0);
+    expect(cur.runners[0].s).toBeCloseTo(cpSample.checkpointS, 0);
   });
 
-  describe('Scoring & Accuracy', () => {
-    it('calculates accuracy percentage accurately', () => {
-      expect(calculateAccuracy(0, 0)).toBe(100); // 0 taps default
-      expect(calculateAccuracy(10, 0)).toBe(100);
-      expect(calculateAccuracy(9, 1)).toBe(90);
-      expect(calculateAccuracy(15, 5)).toBe(75);
-    });
+  test('Player crossing finish line 1st triggers won status and rank 1', () => {
+    let state = createFunRaceState(1);
+    state = {
+      ...state,
+      status: 'racing',
+      countdownMs: 0,
+      playerHeld: true,
+      runners: state.runners.map((r, i) =>
+        i === 0 ? { ...r, s: state.totalLength - 22, speed: 150 } : r
+      ),
+    };
 
-    it('detects streak milestones correctly', () => {
-      expect(getStreakMilestone(4)).toBeNull();
-      expect(getStreakMilestone(5)).toContain('5 STREAK');
-      expect(getStreakMilestone(10)).toContain('10 STREAK');
-      expect(getStreakMilestone(15)).toContain('UNSTOPPABLE');
-      expect(getStreakMilestone(20)).toContain('GODLIKE');
-      expect(getStreakMilestone(25)).toContain('25 ULTRA STREAK');
-    });
-
-    it('assigns performance grades correctly', () => {
-      expect(getGradeForScore(25, 'classic').grade).toBe('S+');
-      expect(getGradeForScore(20, 'classic').grade).toBe('S');
-      expect(getGradeForScore(15, 'classic').grade).toBe('A');
-      expect(getGradeForScore(10, 'classic').grade).toBe('B');
-      expect(getGradeForScore(5, 'classic').grade).toBe('C');
-    });
-  });
-
-  describe('Telemetry Evaluation', () => {
-    it('evaluates target reached when score >= 15 with zero red taps in Classic', () => {
-      const modeConfig = DTW_MODES.classic;
-
-      const winningRun = evaluateRunTelemetry({
-        mode: 'classic',
-        modeConfig,
-        score: 16,
-        bestStreak: 16,
-        currentStreak: 16,
-        safeTaps: 16,
-        dangerTaps: 0,
-        durationElapsedSeconds: 20,
-        reason: 'time_up',
-        previousHighScore: 14,
-      });
-
-      expect(winningRun.targetReached).toBe(true);
-      expect(winningRun.isNewBest).toBe(true);
-      expect(winningRun.accuracy).toBe(100);
-    });
-
-    it('evaluates target failed when a danger red tile is tapped', () => {
-      const modeConfig = DTW_MODES.classic;
-
-      const failedRun = evaluateRunTelemetry({
-        mode: 'classic',
-        modeConfig,
-        score: 12,
-        bestStreak: 12,
-        currentStreak: 0,
-        safeTaps: 12,
-        dangerTaps: 1,
-        durationElapsedSeconds: 14.5,
-        reason: 'danger_tap',
-        previousHighScore: 15,
-      });
-
-      expect(failedRun.targetReached).toBe(false);
-      expect(failedRun.isNewBest).toBe(false);
-      expect(failedRun.reason).toBe('danger_tap');
-      expect(failedRun.accuracy).toBe(92);
-    });
+    const res = stepFunRaceTick(state, 32);
+    expect(res.playerFinishedRank).toBe(1);
+    expect(res.nextState.status).toBe('won');
+    expect(getPlayerLivePlacement(res.nextState.runners)).toBe(1);
   });
 });
