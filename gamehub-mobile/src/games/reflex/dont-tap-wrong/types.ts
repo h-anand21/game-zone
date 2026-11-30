@@ -1,107 +1,155 @@
 // ============================================================
-// DON'T TAP WRONG — Comprehensive Type Definitions
+// Fun Race 3D — Run and Parkour: Domain Types & Save Schema
 // ============================================================
 
-export type ScreenState =
-  | 'splash'
-  | 'home'
-  | 'mode_select'
-  | 'how_to_play'
-  | 'practice'
-  | 'countdown'
-  | 'playing'
-  | 'result'
-  | 'stats'
-  | 'settings'
-  | 'daily_challenge';
+export type CharacterSkinId =
+  | 'classic_red'
+  | 'pink_stripe'
+  | 'shadow_ninja'
+  | 'azure_jumper'
+  | 'sunburst_champ'
+  | 'neon_punk'
+  | 'ancient_mummy'
+  | 'golden_trophy';
 
-export type GameModeId = 'classic' | 'rush' | 'survival' | 'daily';
-export type GameMode = GameModeId; // Convenience alias
+export type OceanThemeId =
+  | 'tropical_cyan'
+  | 'sunset_coral'
+  | 'twilight_lagoon'
+  | 'candy_sky';
 
-export interface GameModeConfig {
-  id: GameModeId;
+export type TrackSurfaceMode =
+  | 'flat'
+  | 'climb'
+  | 'trapeze'
+  | 'turntable'
+  | 'finish';
+
+export interface CourseSample {
+  s: number;
+  x: number;
+  y: number;
+  z: number;
+  tx: number;
+  ty: number;
+  tz: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  nx: number;
+  ny: number;
+  nz: number;
+  yaw: number;
+  halfWidth: number;
+  mode: TrackSurfaceMode;
+  stripeIndex: number;
+  checkpointS: number;
+}
+
+export type ObstacleKind =
+  | 'skull_spinner'
+  | 'climb_crusher'
+  | 'trapeze_cannon'
+  | 'pink_sweeper'
+  | 'bumper_turntable'
+  | 'lifebuoy_ring'
+  | 'boost_pad';
+
+export interface ParkourObstacle {
+  id: string;
+  kind: ObstacleKind;
+  sCenter: number;
+  sHalfSpan: number;
+  sideSign: -1 | 0 | 1;
+  speed: number;
+  phase: number;
+  worldX: number;
+  worldY: number;
+  worldZ: number;
+  yaw: number;
+}
+
+export interface RunnerState {
+  id: string;
   name: string;
-  tagline: string;
-  description: string;
-  durationSeconds: number; // 0 means untimed / survival
-  targetScore: number;
-  bonusTimePerStreak: number; // seconds added per streak milestone
-  dangerTileRange: [number, number]; // [min, max]
-  safeTileRange: [number, number];   // [min, max]
-  icon: string;
-  badgeColor: string;
+  isPlayer: boolean;
+  skinId: CharacterSkinId;
+  color: string;
+  accentColor: string;
+  s: number; // Progress distance along 3D course
+  laneOffset: number; // Lateral position across track width (-22..+22)
+  speed: number;
+  baseSpeed: number;
+  boostTimerMs: number;
+  checkpointS: number;
+  knockedOutTimerMs: number;
+  knockVx: number;
+  knockVy: number;
+  knockVz: number;
+  knockDispX: number;
+  knockDispY: number;
+  knockDispZ: number;
+  finished: boolean;
+  finishRank: number;
+  runCycle: number;
+  // AI behavior parameters
+  aiCaution: number; // 0..1
+  aiReactionOffset: number;
+  isRunningIntent: boolean;
 }
 
-export type TileType = 'safe' | 'danger' | 'empty';
-
-export interface TileItem {
-  id: number;          // 0 to 8
-  type: TileType;
-  key: string;         // Unique instance key for animations
-  pressed?: boolean;
+export interface SplashConfettiParticle {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  size: number;
+  color: string;
+  ageMs: number;
 }
 
-export type RunEndReason = 'time_up' | 'danger_tap' | 'survived' | 'quit';
-
-export interface RunTelemetry {
-  mode: GameModeId;
-  score: number;
-  bestStreak: number;
-  currentStreak: number;
-  safeTaps: number;
-  dangerTaps: number;
-  totalTaps: number;
-  accuracy: number;
-  durationElapsedSeconds: number;
-  reason: RunEndReason;
-  targetReached: boolean;
-  isNewBest: boolean;
-  timestamp: number;
+export interface RaceCourseBlueprint {
+  stageNumber: number;
+  themeId: OceanThemeId;
+  totalLength: number;
+  samples: CourseSample[];
+  obstacles: ParkourObstacle[];
 }
 
-export interface UserProfile {
-  classicHighScore: number;
-  rushHighScore: number;
-  survivalHighScore: number;
-  dailyHighScore: number;
-  bestStreak: number;
-  totalRuns: number;
-  totalSafeTaps: number;
-  totalDangerTaps: number;
-  totalTimePlayedSeconds: number;
-  dailyRunsCompleted: number;
-  lastDailyDate: string;
+export type RaceStatus = 'countdown' | 'racing' | 'won' | 'lost';
+
+export interface FunRaceState {
+  stageNumber: number;
+  status: RaceStatus;
+  themeId: OceanThemeId;
+  countdownMs: number;
+  elapsedMs: number;
+  totalLength: number;
+  samples: CourseSample[];
+  obstacles: ParkourObstacle[];
+  runners: RunnerState[];
+  finishedCount: number;
+  playerHeld: boolean;
+  camX: number;
+  camY: number;
+  camZ: number;
+  camYaw: number;
+  camPitch: number;
+  particles: SplashConfettiParticle[];
+  bannerText: string | null;
+  bannerTimerMs: number;
 }
 
-// Alias for legacy components
-export type PlayerRecord = UserProfile;
-
-export interface GameSettings {
-  soundEnabled: boolean;
-  musicEnabled: boolean;
-  hapticsEnabled: boolean;
-  reducedMotion: boolean;
-  graphicsQuality: 'high' | 'low';
-}
-
-// Session state during live play
-export interface GameSessionState {
-  mode: GameModeId;
-  score: number;
-  streak: number;
-  bestStreak: number;
-  safeTaps: number;
-  dangerTaps: number;
-  timeRemaining: number;
-  totalDuration: number;
-  tiles: TileItem[];
-  boardRevision: number;
-  isPaused: boolean;
-  isGameOver: boolean;
-}
-
-// Compatibility with GameHub registry & engine
-export interface GridTileItem {
-  id: number;
-  type: 'correct' | 'wrong' | 'empty';
+export interface PersistentRaceSave {
+  currentStage: number;
+  unlockedStage: number;
+  wins: number;
+  coins: number;
+  gems: number;
+  selectedSkin: CharacterSkinId;
+  unlockedSkins: CharacterSkinId[];
+  pinnedThemeId: OceanThemeId | 'auto';
 }
