@@ -120,8 +120,8 @@ describe('Fun Race 3D — Parkour Course & Physics', () => {
     expect(koRes.nextState.runners[0].knockedOutTimerMs).toBeGreaterThan(500);
     expect(koRes.nextState.particles.length).toBeGreaterThan(0);
 
-    // Step past respawn recovery (760ms) -> snaps back cleanly to checkpoint
-    let cur = koRes.nextState;
+    // Step past respawn recovery (760ms) with button released -> stands cleanly on checkpoint
+    let cur = { ...koRes.nextState, playerHeld: false };
     for (let i = 0; i < 25; i++) {
       cur = stepFunRaceTick(cur, 35).nextState;
     }

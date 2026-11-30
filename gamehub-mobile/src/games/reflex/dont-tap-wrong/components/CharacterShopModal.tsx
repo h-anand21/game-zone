@@ -15,7 +15,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import Svg, { Rect, Circle, Ellipse, Path, G, Line } from 'react-native-svg';
+import Svg, { Rect, Circle, Ellipse, Path, Line } from 'react-native-svg';
 import { CHARACTER_SKINS, OCEAN_THEMES } from '../themes';
 import type { CharacterSkinId, OceanThemeId } from '../types';
 

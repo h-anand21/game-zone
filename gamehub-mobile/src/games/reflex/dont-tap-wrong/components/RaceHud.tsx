@@ -9,7 +9,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import Svg, { Path, Rect, Line, Polygon } from 'react-native-svg';
+import Svg, { Rect, Line, Polygon } from 'react-native-svg';
 
 export interface RacerProgressMarker {
   id: string;
@@ -144,7 +144,7 @@ export const RaceHud: React.FC<RaceHudProps> = React.memo(
                       height: size,
                       borderRadius: size / 2,
                       backgroundColor: mk.color,
-                      left: `${(4 + clamped * 88).toFixed(1)}%`,
+                      left: `${Number((4 + clamped * 88).toFixed(1))}%`,
                       marginLeft: -size / 2,
                       zIndex: mk.isPlayer ? 20 : 10,
                     },
