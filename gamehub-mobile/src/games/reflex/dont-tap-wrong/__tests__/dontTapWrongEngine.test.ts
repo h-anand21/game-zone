@@ -88,14 +88,14 @@ describe('Fun Race 3D — Parkour Course & Physics', () => {
     expect(pinkObs).toBeDefined();
 
     // Find a time tSec when pink_sweeper is actively across deck
-    let hitTimeMs = 0;
+    let hitTimeMs = -1;
     for (let ms = 0; ms < 4000; ms += 50) {
       if (evaluateObstacleDanger(pinkObs, pinkObs.sCenter, 0, ms / 1000)) {
         hitTimeMs = ms;
         break;
       }
     }
-    expect(hitTimeMs).toBeGreaterThan(0);
+    expect(hitTimeMs).toBeGreaterThanOrEqual(0);
 
     const cpSample = sampleCourseAt(state.samples, pinkObs.sCenter);
     state = {
