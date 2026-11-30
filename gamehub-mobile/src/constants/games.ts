@@ -89,11 +89,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'background', description: 'Time one-tap pistol shots to shatter swinging rope bottles before ammo runs out!',
   },
   {
-    id: 'dont-tap-wrong', name: "Don't Tap Wrong", category: 'reflex',
+    id: 'dont-tap-wrong', name: 'Fun Race 3D', category: 'reflex',
     offline: true, multiplayer: false, route: '/games/dont-tap-wrong',
-    icon: '🚫', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 50000, minDuration: 5, maxDuration: 120 },
-    saveSupport: 'none', description: 'Tap right, avoid wrong',
+    icon: '🏃', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 999999999, minDuration: 2, maxDuration: 14400 },
+    saveSupport: 'background', description: 'Hold to run, release to stop! Dodge 3D parkour obstacles and beat 3 rivals to the finish!',
   },
   {
     id: 'reaction-fire', name: 'Reaction Fire', category: 'reflex',

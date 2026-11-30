@@ -39,7 +39,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   // Reflex
   'aim-rush': { name: 'bottle-wine', tint: '#EF4444' },
   'one-tap': { name: 'pistol', tint: '#F59E0B' },
-  'dont-tap-wrong': { name: 'close-octagon', tint: '#FB7185' },
+  'dont-tap-wrong': { name: 'run-fast', tint: '#06B6D4' },
   'reaction-fire': { name: 'fire', tint: '#F97316' },
   'stack-master': { name: 'layers-triple', tint: '#FBBF24' },
   'perfect-hit': { name: 'orbit', tint: '#BEF264' },
