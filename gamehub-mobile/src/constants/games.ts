@@ -96,11 +96,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'background', description: 'Hold to run, release to stop! Dodge 3D parkour obstacles and beat 3 rivals to the finish!',
   },
   {
-    id: 'reaction-fire', name: 'Reaction Fire', category: 'reflex',
+    id: 'reaction-fire', name: 'Hunter Assassin', category: 'reflex',
     offline: true, multiplayer: false, route: '/games/reaction-fire',
-    icon: '🔥', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 10000, minDuration: 3, maxDuration: 60 },
-    saveSupport: 'none', description: 'Test your reaction speed',
+    icon: '🗡️', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 500000, minDuration: 2, maxDuration: 600 },
+    saveSupport: 'background', description: 'Sneak through 2.5D warehouses & ambush guards for Diamonds',
   },
   {
     id: 'stack-master', name: 'Stack Master', category: 'reflex',

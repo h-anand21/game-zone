@@ -40,7 +40,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   'aim-rush': { name: 'bottle-wine', tint: '#EF4444' },
   'one-tap': { name: 'pistol', tint: '#F59E0B' },
   'dont-tap-wrong': { name: 'run-fast', tint: '#06B6D4' },
-  'reaction-fire': { name: 'fire', tint: '#F97316' },
+  'reaction-fire': { name: 'knife-military', tint: '#10B981' },
   'stack-master': { name: 'layers-triple', tint: '#FBBF24' },
   'perfect-hit': { name: 'orbit', tint: '#BEF264' },
   // Arcade

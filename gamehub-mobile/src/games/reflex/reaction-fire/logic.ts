@@ -12,9 +12,7 @@ import {
 import { getSkinById, GUARD_ARCHETYPES } from './themes';
 import type {
   AssassinSkinId,
-  BulletTracer,
   CompoundThemeId,
-  FloatingCallout,
   GemParticle,
   GuardEntity,
   HunterGameState,
