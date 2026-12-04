@@ -156,11 +156,11 @@ export const GAME_REGISTRY: GameConfig[] = [
 
   // ── Classic / Indian Games (6) ─────────────────────────────
   {
-    id: 'ludo', name: 'Ludo', category: 'classic',
-    offline: true, multiplayer: true, route: '/games/ludo',
-    icon: '🎲', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 1000, minDuration: 60, maxDuration: 3600 },
-    saveSupport: 'full', description: 'Classic Ludo with AI opponents',
+    id: 'ludo', name: 'Shark Dodge 3D', category: 'classic',
+    offline: true, multiplayer: false, route: '/games/ludo',
+    icon: '🚤', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 50000, minDuration: 2, maxDuration: 1800 },
+    saveSupport: 'background', description: 'Drag across the 3D jungle river to dodge sharks & set records',
   },
   {
     id: 'bagh-bakri', name: 'Bagh-Bakri', category: 'classic',

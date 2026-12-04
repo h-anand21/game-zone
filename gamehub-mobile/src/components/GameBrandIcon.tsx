@@ -50,7 +50,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   'endless-runner': { name: 'flask', tint: '#38BDF8' },
   'block-puzzle': { name: 'view-grid', tint: '#F59E0B' },
   // Classic
-  ludo: { name: 'dice-multiple', tint: '#22C55E' },
+  ludo: { name: 'shark-fin', tint: '#14B8A6' },
   'bagh-bakri': { name: 'paw', tint: '#F97316' },
   carrom: { name: 'bullseye', tint: '#EAB308' },
   'mini-chess': { name: 'chess-queen', tint: '#E2E8F0' },
