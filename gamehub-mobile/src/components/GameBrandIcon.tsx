@@ -45,7 +45,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   'perfect-hit': { name: 'orbit', tint: '#BEF264' },
   // Arcade
   snake: { name: 'snake', tint: '#A855F7' },
-  pong: { name: 'chart-bubble', tint: '#F59E0B' },
+  pong: { name: 'car-lifted-pickup', tint: '#EF4444' },
   'sky-jump': { name: 'screw-machine-flat-top', tint: '#D97706' },
   'endless-runner': { name: 'flask', tint: '#38BDF8' },
   'block-puzzle': { name: 'view-grid', tint: '#F59E0B' },

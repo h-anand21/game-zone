@@ -126,11 +126,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'background', description: 'Slither 3D worms, cut off rival bots for loot feasts, and unlock 3D skins!',
   },
   {
-    id: 'pong', name: 'Woodland Bubble Shooter', category: 'arcade',
+    id: 'pong', name: 'Wind-Up Hill Climb', category: 'arcade',
     offline: true, multiplayer: false, route: '/games/pong',
-    icon: '🫧', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
-    validation: { maxScore: 999999999, minDuration: 3, maxDuration: 14400 },
-    saveSupport: 'background', description: 'Aim bank shots in a wooden forest, rescue fireflies, and clear unlimited levels!',
+    icon: '🚙', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 500000, minDuration: 2, maxDuration: 3600 },
+    saveSupport: 'background', description: 'Race the wind-up robot buggy over hills, pull flips & collect Golden Keys!',
   },
   {
     id: 'sky-jump', name: 'Wood Screw: Nuts & Bolts', category: 'arcade',
