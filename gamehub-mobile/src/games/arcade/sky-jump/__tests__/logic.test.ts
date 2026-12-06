@@ -29,9 +29,10 @@ describe('Race Master 3D Circuit Engine', () => {
     expect(state.playerKmh).toBeGreaterThan(130);
     expect(state.progress).toBeGreaterThan(0);
 
+    const beforeX = state.racers.find((r) => r.isPlayer)!.x;
     const steered = steerPlayerLane(state, 0.35);
-    const p = steered.racers.find((r) => r.isPlayer)!;
-    expect(p.x).toBeGreaterThan(0.1);
+    const afterX = steered.racers.find((r) => r.isPlayer)!.x;
+    expect(afterX - beforeX).toBeGreaterThan(0.25);
   });
 
   it('surges to Nitro speed on boost pads and shatters neon cube walls at high velocity', () => {
@@ -40,7 +41,7 @@ describe('Race Master 3D Circuit Engine', () => {
     player.speed = 210;
     player.x = 0;
 
-    // Place boost pad directly ahead of player
+    // Place boost pad (+2) and cube wall (+9) ahead of player
     state.hazards = [
       {
         id: 'test_boost',
@@ -54,7 +55,7 @@ describe('Race Master 3D Circuit Engine', () => {
       },
       {
         id: 'test_cube',
-        z: player.z + 6,
+        z: player.z + 9,
         x: 0,
         width: 0.4,
         type: 'cube_wall',

@@ -253,10 +253,10 @@ export function stepRaceTick(
     const prevZ = r.z;
     r.z += r.speed * SPEED_TO_Z_RATE * dt;
 
-    // 3. Evaluate Obstacle & Boost Strip Collisions crossed this frame
+    // 3. Evaluate Obstacle & Boost Strip Collisions crossed cleanly this frame
     for (const h of state.hazards) {
       if (h.smashed) continue;
-      if (h.z < prevZ - 4 || h.z > r.z + 4) continue;
+      if (h.z <= prevZ || h.z > r.z) continue;
 
       if (h.type === 'boost_pad') {
         if (Math.abs(r.x - h.x) <= 0.36) {
