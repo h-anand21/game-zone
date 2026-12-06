@@ -133,11 +133,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'background', description: 'Race the wind-up robot buggy over hills, pull flips & collect Golden Keys!',
   },
   {
-    id: 'sky-jump', name: 'Wood Screw: Nuts & Bolts', category: 'arcade',
+    id: 'sky-jump', name: 'Race Master 3D', category: 'arcade',
     offline: true, multiplayer: false, route: '/games/sky-jump',
-    icon: '🔩', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
-    validation: { maxScore: 999999999, minDuration: 2, maxDuration: 14400 },
-    saveSupport: 'background', description: 'Unscrew bolts, drop wooden planks, and clear multi-layer board puzzles!',
+    icon: '🏎️', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 500000, minDuration: 2, maxDuration: 3600 },
+    saveSupport: 'background', description: 'Hold & drag to blast 3D supercars, smash neon cubes, dodge rotor blades & win!',
   },
   {
     id: 'endless-runner', name: 'Color Bloom Sort', category: 'arcade',

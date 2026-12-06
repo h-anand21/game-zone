@@ -46,7 +46,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   // Arcade
   snake: { name: 'snake', tint: '#A855F7' },
   pong: { name: 'car-lifted-pickup', tint: '#EF4444' },
-  'sky-jump': { name: 'screw-machine-flat-top', tint: '#D97706' },
+  'sky-jump': { name: 'car-sports', tint: '#F59E0B' },
   'endless-runner': { name: 'flask', tint: '#38BDF8' },
   'block-puzzle': { name: 'view-grid', tint: '#F59E0B' },
   // Classic
