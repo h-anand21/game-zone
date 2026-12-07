@@ -11,6 +11,7 @@ type SoundInstance = InstanceType<typeof ExpoAudioNamespace.Sound>;
 
 let soundEnabled = true;
 const cachedSounds: Partial<Record<RaceMasterSoundKey, SoundInstance>> = {};
+const lastPlayedAt: Partial<Record<RaceMasterSoundKey, number>> = {};
 let initPromise: Promise<void> | null = null;
 
 function isExponentAvAvailable(): boolean {
@@ -192,6 +193,9 @@ export const RaceMasterSound = {
   },
   play: async (key: RaceMasterSoundKey) => {
     if (!soundEnabled) return;
+    const now = Date.now();
+    if (now - (lastPlayedAt[key] ?? 0) < 120) return;
+    lastPlayedAt[key] = now;
     await ensureInitialized();
     const snd = cachedSounds[key];
     if (!snd) return;

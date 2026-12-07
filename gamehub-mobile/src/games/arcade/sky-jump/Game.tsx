@@ -14,13 +14,14 @@ import {
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   createRaceGameState,
   setRaceGasInput,
   steerPlayerLane,
   stepRaceTick,
 } from './logic';
-import { CAR_SKINS, getRaceUpgradeCost } from './themes';
+import { CAR_SKINS, CIRCUIT_BIOMES, getRaceUpgradeCost } from './themes';
 import { RaceMasterHaptics } from './haptics';
 import { RaceMasterSound } from './sound';
 import { RaceScene3DSvg } from './components/RaceScene3DSvg';
@@ -244,7 +245,10 @@ export const SkyJumpGame: React.FC<SkyJumpProps> = ({
         setHudState(next);
       } else {
         hudTimer += dt;
-        if (hudTimer >= 0.075 || events.length > 0) {
+        const importantEvent = events.some(
+          (ev) => ev === 'boost' || ev === 'cubeSmash' || ev === 'hazardHit' || ev === 'overtake'
+        );
+        if (hudTimer >= 0.11 || importantEvent) {
           hudTimer = 0;
           setHudState(next);
         }
@@ -335,9 +339,27 @@ export const SkyJumpGame: React.FC<SkyJumpProps> = ({
     );
   }, [onFinish]);
 
+  const handleRestart = useCallback(() => {
+    loadLevel(stateRef.current.levelNumber);
+  }, [loadLevel]);
+
+  const handleOpenGarage = useCallback(() => setShowGarage(true), []);
+  const handleOpenLevels = useCallback(() => setShowLevels(true), []);
+  const handleOpenPause = useCallback(() => setIsLocalPaused(true), []);
+
+  const biomeColors = CIRCUIT_BIOMES[raceState.biomeId];
+  const showResultModal =
+    raceState.status === 'finished' && !showGarage && !showLevels;
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+
+      {/* Hardware-Accelerated GPU Sky Gradient Behind Transparent 3D SVG Canvas */}
+      <LinearGradient
+        colors={[biomeColors.skyTop, biomeColors.skyHorizon]}
+        style={styles.canvasWrap}
+      />
 
       {/* Fullscreen Hold-to-Gas & Drag-to-Steer 3D Highway */}
       <View style={styles.canvasWrap} {...panHandlers}>
@@ -357,79 +379,87 @@ export const SkyJumpGame: React.FC<SkyJumpProps> = ({
         progress={hudState.progress}
         cash={saveData.cash}
         calloutBanner={hudState.calloutBanner}
-        onRestart={() => loadLevel(raceState.levelNumber)}
+        onRestart={handleRestart}
         onExit={handleExit}
-        onOpenGarage={() => setShowGarage(true)}
-        onOpenLevels={() => setShowLevels(true)}
-        onOpenPause={() => setIsLocalPaused(true)}
+        onOpenGarage={handleOpenGarage}
+        onOpenLevels={handleOpenLevels}
+        onOpenPause={handleOpenPause}
       />
 
-      {/* Finish Podium Result Modal */}
-      <RaceResultModal
-        visible={raceState.status === 'finished' && !showGarage && !showLevels}
-        levelNumber={raceState.levelNumber}
-        rank={raceState.playerRank}
-        cashEarned={lastCashReward}
-        raceTimeSec={raceState.stageTime}
-        onNextOrRetry={() =>
-          loadLevel(
-            raceState.playerRank <= 3
-              ? raceState.levelNumber + 1
-              : raceState.levelNumber
-          )
-        }
-        onReplay={() => loadLevel(raceState.levelNumber)}
-        onOpenGarage={() => setShowGarage(true)}
-        onExit={handleExit}
-      />
+      {/* Finish Podium Result Modal (mounted only when visible!) */}
+      {showResultModal && (
+        <RaceResultModal
+          visible={showResultModal}
+          levelNumber={raceState.levelNumber}
+          rank={raceState.playerRank}
+          cashEarned={lastCashReward}
+          raceTimeSec={raceState.stageTime}
+          onNextOrRetry={() =>
+            loadLevel(
+              raceState.playerRank <= 3
+                ? raceState.levelNumber + 1
+                : raceState.levelNumber
+            )
+          }
+          onReplay={handleRestart}
+          onOpenGarage={handleOpenGarage}
+          onExit={handleExit}
+        />
+      )}
 
-      {/* Pit Garage & 4 Supercars */}
-      <RaceGarageModal
-        visible={showGarage}
-        cash={saveData.cash}
-        upgrades={saveData.upgrades}
-        selectedSkin={saveData.selectedSkin}
-        unlockedSkins={saveData.unlockedSkins}
-        pinnedBiome={saveData.pinnedBiome}
-        onUpgrade={handleUpgradeStat}
-        onSelectOrUnlockCar={handleSelectOrUnlockCar}
-        onSelectBiome={handleSelectBiome}
-        onClaimSponsorCash={handleClaimSponsorCash}
-        onClose={() => setShowGarage(false)}
-      />
+      {/* Pit Garage & 4 Supercars (mounted only when visible!) */}
+      {showGarage && (
+        <RaceGarageModal
+          visible={showGarage}
+          cash={saveData.cash}
+          upgrades={saveData.upgrades}
+          selectedSkin={saveData.selectedSkin}
+          unlockedSkins={saveData.unlockedSkins}
+          pinnedBiome={saveData.pinnedBiome}
+          onUpgrade={handleUpgradeStat}
+          onSelectOrUnlockCar={handleSelectOrUnlockCar}
+          onSelectBiome={handleSelectBiome}
+          onClaimSponsorCash={handleClaimSponsorCash}
+          onClose={() => setShowGarage(false)}
+        />
+      )}
 
-      {/* Level Selector */}
-      <RaceLevelsModal
-        visible={showLevels}
-        currentLevel={raceState.levelNumber}
-        unlockedLevel={saveData.unlockedLevel}
-        onSelectLevel={(lvl) => {
-          persistSave({ ...saveRef.current, currentLevel: lvl });
-          loadLevel(lvl);
-        }}
-        onClose={() => setShowLevels(false)}
-      />
+      {/* Level Selector (mounted only when visible!) */}
+      {showLevels && (
+        <RaceLevelsModal
+          visible={showLevels}
+          currentLevel={raceState.levelNumber}
+          unlockedLevel={saveData.unlockedLevel}
+          onSelectLevel={(lvl) => {
+            persistSave({ ...saveRef.current, currentLevel: lvl });
+            loadLevel(lvl);
+          }}
+          onClose={() => setShowLevels(false)}
+        />
+      )}
 
-      {/* Pause Modal */}
-      <RacePauseModal
-        visible={isLocalPaused}
-        levelNumber={raceState.levelNumber}
-        soundEnabled={soundEnabled}
-        hapticsEnabled={hapticsEnabled}
-        onToggleSound={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          RaceMasterSound.setEnabled(next);
-        }}
-        onToggleHaptics={() => {
-          const next = !hapticsEnabled;
-          setHapticsEnabled(next);
-          RaceMasterHaptics.setEnabled(next);
-        }}
-        onResume={() => setIsLocalPaused(false)}
-        onRestart={() => loadLevel(raceState.levelNumber)}
-        onExit={handleExit}
-      />
+      {/* Pause Modal (mounted only when visible!) */}
+      {isLocalPaused && (
+        <RacePauseModal
+          visible={isLocalPaused}
+          levelNumber={raceState.levelNumber}
+          soundEnabled={soundEnabled}
+          hapticsEnabled={hapticsEnabled}
+          onToggleSound={() => {
+            const next = !soundEnabled;
+            setSoundEnabled(next);
+            RaceMasterSound.setEnabled(next);
+          }}
+          onToggleHaptics={() => {
+            const next = !hapticsEnabled;
+            setHapticsEnabled(next);
+            RaceMasterHaptics.setEnabled(next);
+          }}
+          onResume={() => setIsLocalPaused(false)}
+          onRestart={handleRestart}
+          onExit={handleExit}
+        />
+      )}
     </View>
   );
 };
