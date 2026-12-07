@@ -268,6 +268,18 @@ export function stepRaceTick(
             events.push('boost');
           }
         }
+      } else if (h.type === 'jump_ramp') {
+        if (Math.abs(r.x - h.x) <= 0.42 && r.yOffset < 10) {
+          r.vy = 205;
+          r.yOffset = 3;
+          r.boostTimer = Math.max(r.boostTimer, 0.7);
+          r.speed = Math.min(r.maxSpeed + 40, r.speed + 26);
+          if (r.isPlayer) {
+            state.calloutBanner = 'MEGA RAMP LAUNCH!';
+            state.calloutTimer = 0.9;
+            events.push('boost');
+          }
+        }
       } else if (h.type === 'propeller_arch' || h.type === 'piston_rotor') {
         if (r.yOffset < 22) {
           // Check if any of the 3 rotating blades sweeps across car's lane x

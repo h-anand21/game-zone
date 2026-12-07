@@ -106,22 +106,62 @@ export function generateCircuitLevel(
     const roll = rng();
 
     if (biomeId === 'sky_circuit') {
-      type = roll < 0.38 ? 'propeller_arch' : roll < 0.72 ? 'boost_pad' : 'barrier';
+      type =
+        roll < 0.34
+          ? 'propeller_arch'
+          : roll < 0.56
+          ? 'jump_ramp'
+          : roll < 0.8
+          ? 'boost_pad'
+          : 'barrier';
     } else if (biomeId === 'sunset_stadium') {
-      type = roll < 0.35 ? 'propeller_arch' : roll < 0.72 ? 'boost_pad' : 'barrier';
+      type =
+        roll < 0.32
+          ? 'propeller_arch'
+          : roll < 0.54
+          ? 'jump_ramp'
+          : roll < 0.78
+          ? 'boost_pad'
+          : 'barrier';
     } else if (biomeId === 'cyber_neon') {
-      type = roll < 0.4 ? 'cube_wall' : roll < 0.7 ? 'boost_pad' : 'tunnel_ring';
+      type =
+        roll < 0.36
+          ? 'cube_wall'
+          : roll < 0.58
+          ? 'boost_pad'
+          : roll < 0.78
+          ? 'tunnel_ring'
+          : 'jump_ramp';
     } else if (biomeId === 'canyon_piston') {
-      type = roll < 0.42 ? 'piston_rotor' : roll < 0.72 ? 'boost_pad' : 'barrier';
+      type =
+        roll < 0.38
+          ? 'piston_rotor'
+          : roll < 0.62
+          ? 'boost_pad'
+          : roll < 0.82
+          ? 'jump_ramp'
+          : 'barrier';
     } else {
-      type = roll < 0.42 ? 'tunnel_ring' : roll < 0.72 ? 'boost_pad' : 'barrier';
+      type =
+        roll < 0.36
+          ? 'tunnel_ring'
+          : roll < 0.6
+          ? 'jump_ramp'
+          : roll < 0.82
+          ? 'boost_pad'
+          : 'barrier';
     }
 
     hazards.push({
       id: `haz_${safeLvl}_${hazards.length}`,
       z,
-      x: type === 'propeller_arch' || type === 'piston_rotor' || type === 'tunnel_ring' ? 0 : lane,
-      width: type === 'cube_wall' || type === 'barrier' ? 0.38 : 0.34,
+      x:
+        type === 'propeller_arch' ||
+        type === 'piston_rotor' ||
+        type === 'tunnel_ring'
+          ? 0
+          : lane,
+      width: type === 'cube_wall' || type === 'barrier' ? 0.38 : 0.36,
       type,
       angle: rng() * Math.PI * 2,
       rotSpeed: (rng() < 0.5 ? 1 : -1) * (1.85 + Math.min(1.4, safeLvl * 0.06)),

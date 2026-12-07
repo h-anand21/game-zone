@@ -51,7 +51,8 @@ export type HazardType =
   | 'cube_wall'
   | 'barrier'
   | 'boost_pad'
-  | 'tunnel_ring';
+  | 'tunnel_ring'
+  | 'jump_ramp';
 
 export interface TrackHazard {
   id: string;
