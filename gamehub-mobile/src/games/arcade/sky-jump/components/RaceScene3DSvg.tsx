@@ -9,7 +9,6 @@ import React from 'react';
 import Svg, {
   Circle,
   Defs,
-  Ellipse,
   G,
   Line,
   LinearGradient,
@@ -794,10 +793,14 @@ export const RaceScene3DSvg: React.FC<RaceScene3DSvgProps> = React.memo(
                     </G>
                   )}
 
-                  {/* Extruded 3D Side Girder Drop Wall under elevated track */}
+                  {/* Extruded Left & Right 3D Highway Girder Side Walls */}
                   <Polygon
-                    points={`${(a.proj.x - aCurbW).toFixed(1)},${a.proj.y.toFixed(1)} ${(a.proj.x + aCurbW).toFixed(1)},${a.proj.y.toFixed(1)} ${(a.proj.x + aCurbW).toFixed(1)},${aLipY.toFixed(1)} ${(a.proj.x - aCurbW).toFixed(1)},${aLipY.toFixed(1)}`}
+                    points={`${(a.proj.x - aCurbW).toFixed(1)},${a.proj.y.toFixed(1)} ${(b.proj.x - bCurbW).toFixed(1)},${b.proj.y.toFixed(1)} ${(b.proj.x - bCurbW).toFixed(1)},${bLipY.toFixed(1)} ${(a.proj.x - aCurbW).toFixed(1)},${aLipY.toFixed(1)}`}
                     fill="#1E293B"
+                  />
+                  <Polygon
+                    points={`${(a.proj.x + aCurbW).toFixed(1)},${a.proj.y.toFixed(1)} ${(b.proj.x + bCurbW).toFixed(1)},${b.proj.y.toFixed(1)} ${(b.proj.x + bCurbW).toFixed(1)},${bLipY.toFixed(1)} ${(a.proj.x + aCurbW).toFixed(1)},${aLipY.toFixed(1)}`}
+                    fill="#0F172A"
                   />
 
                   {/* Left & Right Formula Curbs */}
