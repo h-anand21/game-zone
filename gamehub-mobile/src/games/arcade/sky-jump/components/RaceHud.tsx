@@ -1,13 +1,12 @@
 // ============================================================
-// Race Master 3D — Exact Reference POS / LEVEL / KM/H HUD
-// Recreates the corner POS & orange-arc KM/H tabs, bright green
-// LEVEL progress bar with checkered flag, and quick Restart button.
+// Race Master 3D — Exact Reference POS / LEVEL / KM/H Curved Gauge HUD
 // ============================================================
 
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import { formatOrdinalRank } from '../logic';
 
 interface RaceHudProps {
@@ -44,6 +43,9 @@ export const RaceHud: React.FC<RaceHudProps> = React.memo(
     const topPad = Math.max(10, insets.top + 4);
     const botPad = Math.max(20, insets.bottom + 14);
     const pct = Math.max(0, Math.min(100, Number((progress * 100).toFixed(1))));
+    const speedRatio = Math.max(0.06, Math.min(1, playerKmh / 260));
+    const arcLen = 96;
+    const dashOffset = arcLen * (1 - speedRatio);
 
     return (
       <View pointerEvents="box-none" style={styles.root}>
@@ -96,12 +98,31 @@ export const RaceHud: React.FC<RaceHudProps> = React.memo(
             )}
           </View>
 
-          {/* Top-Right KM/H Orange-Rim Tab + Restart + Garage Cash */}
+          {/* Top-Right KM/H Curved SVG Arc Gauge Tab + Restart + Garage */}
           <View pointerEvents="box-none" style={styles.rightColumn}>
             <View style={styles.kmhTab}>
+              <Svg width={90} height={60} style={StyleSheet.absoluteFill}>
+                <Path
+                  d="M 4 8 Q 6 54 88 54"
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth={6}
+                  strokeLinecap="round"
+                />
+                <Path
+                  d="M 4 8 Q 6 54 88 54"
+                  fill="none"
+                  stroke="#F97316"
+                  strokeWidth={6}
+                  strokeLinecap="round"
+                  strokeDasharray={`${arcLen}`}
+                  strokeDashoffset={dashOffset}
+                />
+              </Svg>
               <Text style={styles.kmhCaption}>KM/H</Text>
               <Text style={styles.kmhValue}>{playerKmh}</Text>
             </View>
+
             <View style={styles.rightSubRow}>
               <Pressable
                 onPress={onOpenGarage}
@@ -148,7 +169,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    paddingHorizontal: 0,
   },
   leftColumn: {
     alignItems: 'flex-start',
@@ -159,7 +179,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: 'rgba(15, 23, 42, 0.78)',
     borderBottomRightRadius: 24,
-    borderTopRightRadius: 8,
   },
   posCaption: {
     fontSize: 10,
@@ -223,7 +242,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(15, 23, 42, 0.82)',
+    backgroundColor: 'rgba(15, 23, 42, 0.84)',
     borderWidth: 1,
     borderColor: '#38BDF8',
   },
@@ -237,15 +256,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   kmhTab: {
-    minWidth: 82,
+    width: 90,
+    height: 60,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingTop: 8,
     backgroundColor: 'rgba(15, 23, 42, 0.78)',
-    borderBottomLeftRadius: 24,
-    borderTopLeftRadius: 8,
-    borderBottomWidth: 3.5,
-    borderLeftWidth: 2,
-    borderColor: '#F97316',
+    borderBottomLeftRadius: 28,
     alignItems: 'flex-end',
   },
   kmhCaption: {
@@ -306,7 +322,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 11,
     borderRadius: 999,
-    backgroundColor: 'rgba(15, 23, 42, 0.84)',
+    backgroundColor: 'rgba(15, 23, 42, 0.86)',
     borderWidth: 1.5,
     borderColor: '#FACC15',
   },

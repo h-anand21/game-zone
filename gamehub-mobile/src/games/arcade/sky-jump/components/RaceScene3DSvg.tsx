@@ -421,33 +421,27 @@ export const RaceScene3DSvg: React.FC<RaceScene3DSvgProps> = React.memo(
 
     // Anchor camera cleanly behind player (dzPlayer = 44 gives crisp lower-third framing!)
     const camZ = player.z - 44;
-    const camX = player.x * BASE_HALF_ROAD_WORLD * 0.56;
     const startIdx = Math.max(0, Math.floor(camZ / SEGMENT_STEP));
     const subFrac = (camZ - startIdx * SEGMENT_STEP) / SEGMENT_STEP;
 
     const elevCurr = state.segments[startIdx]?.elevation ?? 0;
-    const elevNext = state.segments[Math.min(state.segments.length - 1, startIdx + 1)]?.elevation ?? elevCurr;
+    const elevNext =
+      state.segments[Math.min(state.segments.length - 1, startIdx + 1)]?.elevation ??
+      elevCurr;
     const smoothCamElev = elevCurr + (elevNext - elevCurr) * subFrac;
     const camY = smoothCamElev + 74;
 
-    // Dynamic horizon pitch reacts smoothly to hill climb slopes!
     const slopeAhead =
-      ((state.segments[Math.min(state.segments.length - 1, startIdx + 6)]?.elevation ?? elevCurr) -
+      ((state.segments[Math.min(state.segments.length - 1, startIdx + 6)]?.elevation ??
+        elevCurr) -
         smoothCamElev) *
       0.55;
     const horizonScreenY = height * 0.42 + slopeAhead;
 
-    // 1. Sub-Segment Smooth Curve Integration
-    const slices: {
-      segIdx: number;
-      z: number;
-      proj: ProjPoint;
-      curveOffset: number;
-      elevation: number;
-    }[] = [];
-
+    // Integrate raw curve first so we can lock road center at player.z smoothly
+    const rawCurves: { segIdx: number; z: number; curveOffset: number; elevation: number }[] = [];
     let accumCurve = 0;
-    let dxCurve = -(getCurveAtZ(state, camZ) * subFrac);
+    let dxCurve = -(getCurveAtZ(state, camZ) * subFrac * 1.48);
     for (let i = 0; i <= DRAW_SEGMENTS; i++) {
       const idx = Math.min(state.segments.length - 1, startIdx + i);
       const seg = state.segments[idx];
@@ -455,25 +449,34 @@ export const RaceScene3DSvg: React.FC<RaceScene3DSvgProps> = React.memo(
       const weight = i === 0 ? 1 - subFrac : 1;
       dxCurve += seg.curve * 1.48 * weight;
       accumCurve += dxCurve * weight;
+      rawCurves.push({ segIdx: idx, z, curveOffset: accumCurve, elevation: seg.elevation });
+    }
 
-      const proj = projectPoint(
-        accumCurve,
-        seg.elevation,
-        z,
+    // Interpolate curve offset right at player.z and center camera cleanly on it
+    const pSlicePos = Math.max(
+      0,
+      Math.min(rawCurves.length - 2, (player.z - rawCurves[0].z) / SEGMENT_STEP)
+    );
+    const pLo = Math.floor(pSlicePos);
+    const pT = pSlicePos - pLo;
+    const curveAtPlayer =
+      rawCurves[pLo].curveOffset +
+      (rawCurves[pLo + 1].curveOffset - rawCurves[pLo].curveOffset) * pT;
+    const camX = curveAtPlayer + player.x * BASE_HALF_ROAD_WORLD * 0.56;
+
+    const slices = rawCurves.map((rc) => ({
+      ...rc,
+      proj: projectPoint(
+        rc.curveOffset,
+        rc.elevation,
+        rc.z,
         camX,
         camY,
         camZ,
         horizonScreenY,
         width
-      );
-      slices.push({
-        segIdx: idx,
-        z,
-        proj,
-        curveOffset: accumCurve,
-        elevation: seg.elevation,
-      });
-    }
+      ),
+    }));
 
     const horizonTopY = Math.max(
       height * 0.25,

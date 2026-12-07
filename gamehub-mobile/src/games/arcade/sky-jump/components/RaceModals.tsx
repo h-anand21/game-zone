@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Circle, Line, Polygon, Rect } from 'react-native-svg';
 import {
   CAR_SKINS,
   CIRCUIT_BIOMES,
@@ -21,10 +22,41 @@ import {
 import { formatOrdinalRank } from '../logic';
 import type {
   BiomeId,
+  CarSkin,
   CarSkinId,
   RaceUpgradeKey,
   RaceUpgradeLevels,
 } from '../types';
+
+const GarageCarPreviewSvg: React.FC<{ car: CarSkin }> = React.memo(({ car }) => (
+  <Svg width={92} height={58} viewBox="-40 -40 80 62">
+    <Polygon points="-32,8 32,8 26,18 -26,18" fill="#020617" opacity={0.45} />
+    <Rect x={-32} y={-2} width={9} height={15} rx={3} fill="#09090B" />
+    <Rect x={23} y={-2} width={9} height={15} rx={3} fill="#09090B" />
+    <Polygon
+      points="-28,-14 -19,-26 19,-26 28,-14 30,4 22,9 -22,9 -30,4"
+      fill={car.bodyColor}
+      stroke="#0F172A"
+      strokeWidth={1.4}
+    />
+    <Polygon points="-12,-18 12,-18 8,2 -8,2" fill="#18181B" />
+    <Line x1={-10} y1={-13} x2={10} y2={-13} stroke="#475569" strokeWidth={1.8} />
+    <Line x1={-8} y1={-7} x2={8} y2={-7} stroke="#475569" strokeWidth={1.8} />
+    <Polygon points="-11,-26 11,-26 13,-18 -13,-18" fill="#1E293B" />
+    <Polygon points="-25,-3 -17,-4 -17,3 -24,3" fill="#EF4444" />
+    <Polygon points="25,-3 17,-4 17,3 24,3" fill="#EF4444" />
+    <Circle cx={0} cy={6} r={2.5} fill={car.flameColor} />
+    {car.hasSpoiler && (
+      <Polygon
+        points="-29,-24 29,-24 25,-18 -25,-18"
+        fill={car.trimColor}
+        stroke="#FFFFFF"
+        strokeWidth={0.8}
+      />
+    )}
+  </Svg>
+));
+GarageCarPreviewSvg.displayName = 'GarageCarPreviewSvg';
 
 interface ResultModalProps {
   visible: boolean;
@@ -221,7 +253,7 @@ export const RaceGarageModal: React.FC<GarageModalProps> = ({
                     active && styles.carCardSelected,
                   ]}
                 >
-                  <View style={[styles.swatch, { backgroundColor: c.bodyColor }]} />
+                  <GarageCarPreviewSvg car={c} />
                   <Text style={styles.carName}>{c.name}</Text>
                   <Text style={styles.carTag}>{c.tagline}</Text>
                   <View
