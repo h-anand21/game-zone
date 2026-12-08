@@ -1,28 +1,22 @@
 // ============================================================
-// Worms Zone 3D Arena — 60fps Viewport-Culled 3D SVG Renderer
-// Draws arena floor grid, hazard wall, gourmet 3D food sprites,
-// luminous slain-worm loot auras, overlapping spherical worm skins,
-// tracking cartoon eyes, heading chevron & floating gain callouts.
+// Worms Zone 3D Arena — Ultra-Smooth 60fps Path-Batched Renderer
+// Renders 3D glossy tubular worms via 4-5 rounded <Path> strokes per worm
+// (eliminating 800+ per-segment <Circle> RadialGradient nodes), viewport
+// culled flat-3D foods, tracking cartoon eyes, chevron & popups.
 // ============================================================
 
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, {
-  Defs,
-  RadialGradient,
-  LinearGradient as SvgLinearGradient,
-  Stop,
   Circle,
-  Rect,
-  G,
   Ellipse,
-  Polygon,
-  Polyline,
+  G,
   Path,
+  Polygon,
   Text as SvgText,
 } from 'react-native-svg';
 import { WORM_SKINS } from '../skins';
-import { FoodGlyphNode, SharedFoodDefs } from './FoodSprites';
+import { FoodGlyphNode } from './FoodSprites';
 import type { ArenaState, WormEntity } from '../types';
 
 interface ArenaSvgViewProps {
@@ -33,7 +27,7 @@ interface ArenaSvgViewProps {
 }
 
 const FLOOR_GRID_STEP = 140;
-const MAX_VISIBLE_FOODS = 48;
+const MAX_VISIBLE_FOODS = 32;
 
 function buildSpeckleDotPath(cx: number, cy: number, r: number): string {
   const xL = (cx - r).toFixed(1);
@@ -49,10 +43,12 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
     const camX = playerHead.x;
     const camY = playerHead.y;
 
-    const worldLeft = camX - width / (2 * cameraZoom) - 65;
-    const worldRight = camX + width / (2 * cameraZoom) + 65;
-    const worldBottom = camY + height / (2 * cameraZoom) + 65;
-    const viewTopBound = camY - height / (2 * cameraZoom) - 65;
+    const halfW = width / (2 * cameraZoom) + 70;
+    const halfH = height / (2 * cameraZoom) + 70;
+    const worldLeft = camX - halfW;
+    const worldRight = camX + halfW;
+    const viewTopBound = camY - halfH;
+    const worldBottom = camY + halfH;
 
     const isVisible = (x: number, y: number, margin = 0) =>
       x >= worldLeft - margin &&
@@ -93,12 +89,12 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
       }
     }
 
-    // Visible foods: strictly culled & prioritized (slain loot first, capped at 48)
+    // Strictly culled & prioritized foods (slain loot first, capped at 32)
     const lootVisible: ArenaState['foods'] = [];
     const pelletVisible: ArenaState['foods'] = [];
     for (let i = 0; i < state.foods.length; i++) {
       const f = state.foods[i];
-      if (!isVisible(f.x, f.y, 30)) continue;
+      if (!isVisible(f.x, f.y, 26)) continue;
       if (f.isLootDrop) {
         if (lootVisible.length < MAX_VISIBLE_FOODS) lootVisible.push(f);
       } else if (lootVisible.length + pelletVisible.length < MAX_VISIBLE_FOODS) {
@@ -110,13 +106,22 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
         ? lootVisible
         : lootVisible.concat(pelletVisible.slice(0, MAX_VISIBLE_FOODS - lootVisible.length));
 
-    // Order living worms so player renders crisp above/overlapping bots properly
-    const wormsToRender: WormEntity[] = [
-      ...state.bots.filter(
-        (b) => b.alive && b.segments.some((s) => isVisible(s.x, s.y, b.radius + 20))
-      ),
-      ...(state.player.alive ? [state.player] : []),
-    ];
+    // Only living worms with any spine segment inside viewport
+    const wormsToRender: WormEntity[] = [];
+    for (let b = 0; b < state.bots.length; b++) {
+      const bot = state.bots[b];
+      if (!bot.alive) continue;
+      const reachMargin = bot.radius + 24;
+      for (let s = 0; s < bot.segments.length; s += 2) {
+        if (isVisible(bot.segments[s].x, bot.segments[s].y, reachMargin)) {
+          wormsToRender.push(bot);
+          break;
+        }
+      }
+    }
+    if (state.player.alive) {
+      wormsToRender.push(state.player);
+    }
 
     const translateWorldToScreen = `translate(${(width / 2).toFixed(1)}, ${(height / 2).toFixed(
       1
@@ -125,38 +130,19 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
     return (
       <View style={[styles.wrap, { width, height }]} pointerEvents="none">
         <Svg width={width} height={height}>
-          <SharedFoodDefs />
-          <Defs>
-            <SvgLinearGradient id="wz-arena-floor" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0%" stopColor="#1D5EA8" />
-              <Stop offset="55%" stopColor="#164B8B" />
-              <Stop offset="100%" stopColor="#0E3668" />
-            </SvgLinearGradient>
-
-            {Object.values(WORM_SKINS).map((skin) => (
-              <RadialGradient key={skin.id} id={`wz-skin-${skin.id}`} cx="35%" cy="28%" r="72%">
-                <Stop offset="0%" stopColor={skin.highlight} />
-                <Stop offset="48%" stopColor={skin.primary} />
-                <Stop offset="100%" stopColor={skin.shadow} />
-              </RadialGradient>
-            ))}
-          </Defs>
-
-          {/* Deep Blue Arena Floor Backdrop */}
-          <Rect x={0} y={0} width={width} height={height} fill="url(#wz-arena-floor)" />
-
           <G transform={translateWorldToScreen}>
             {/* Batched Geometric Arena Grid Lines & Floor Speckles */}
             {gridSegments.length > 0 && (
               <Path
                 d={gridSegments.join(' ')}
-                stroke="rgba(255, 255, 255, 0.045)"
+                stroke="#FFFFFF"
+                strokeOpacity={0.055}
                 strokeWidth={1.5}
                 fill="none"
               />
             )}
             {gridDots.length > 0 && (
-              <Path d={gridDots.join(' ')} fill="rgba(255, 255, 255, 0.06)" />
+              <Path d={gridDots.join(' ')} fill="#FFFFFF" fillOpacity={0.07} />
             )}
 
             {/* Outer Arena Danger Boundary Ring */}
@@ -185,7 +171,8 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
                 cx={playerHead.x}
                 cy={playerHead.y}
                 r={260}
-                fill="rgba(56, 189, 248, 0.07)"
+                fill="#38BDF8"
+                fillOpacity={0.07}
                 stroke="#7DD3FC"
                 strokeWidth={2.5}
                 strokeDasharray="10,10"
@@ -193,7 +180,7 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
               />
             )}
 
-            {/* 3D Food & Luminous Fallen Worm Loot Items */}
+            {/* Viewport-Culled Flat-3D Gourmet Food Items */}
             {visibleFoods.map((food) => (
               <FoodGlyphNode
                 key={food.id}
@@ -205,11 +192,12 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
               />
             ))}
 
-            {/* 3D Volumetric Segmented Worms */}
+            {/* Ultra-Smooth Glossy 3D Path-Batched Worms (5 Paths per Worm!) */}
             {wormsToRender.map((worm) => {
               const skin = WORM_SKINS[worm.skinId] || WORM_SKINS.violet;
+              const segLen = worm.segments.length;
               const head = worm.segments[0];
-              if (!head) return null;
+              if (!head || segLen === 0) return null;
 
               const isPlayerBoosting =
                 worm.isPlayer && (worm.isBoosting || state.boosters.turboMs > 0);
@@ -218,8 +206,8 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
               const perpX = -sinA;
               const perpY = cosA;
 
-              const eyeForward = worm.radius * 0.38;
-              const eyeSpread = worm.radius * 0.36;
+              const eyeForward = worm.radius * 0.36;
+              const eyeSpread = worm.radius * 0.35;
               const eyeRadius = Math.max(4, worm.radius * 0.28);
               const pupilRadius = eyeRadius * 0.54;
               const pupilShift = eyeRadius * 0.28;
@@ -234,95 +222,125 @@ export const ArenaSvgView: React.FC<ArenaSvgViewProps> = React.memo(
               const mouthX = head.x + cosA * worm.radius * 0.68;
               const mouthY = head.y + sinA * worm.radius * 0.68;
 
-              // Draw segments tail-to-head; decimate large worms & batch drop shadow into 1 Polyline
-              const segLen = worm.segments.length;
-              const stride = segLen > 32 ? 2 : 1;
-              const visibleSegIndices: number[] = [];
-              const shadowPts: string[] = [];
+              // Build smooth decimated spine path (tail -> head)
+              const stride = segLen > 40 ? 2 : 1;
+              let spineD = '';
+              let shadowD = '';
+              let glossD = '';
+              const gOffX = -worm.radius * 0.22;
+              const gOffY = -worm.radius * 0.26;
 
               for (let i = segLen - 1; i >= 0; i -= stride) {
                 const seg = worm.segments[i];
-                if (i < segLen - 2) {
-                  shadowPts.push(`${(seg.x + 3).toFixed(1)},${(seg.y + 6).toFixed(1)}`);
-                }
-                if (isVisible(seg.x, seg.y, worm.radius + 16)) {
-                  visibleSegIndices.push(i);
+                const sx = seg.x.toFixed(1);
+                const sy = seg.y.toFixed(1);
+                const shX = (seg.x + 3.5).toFixed(1);
+                const shY = (seg.y + 6.5).toFixed(1);
+                const glX = (seg.x + gOffX).toFixed(1);
+                const glY = (seg.y + gOffY).toFixed(1);
+                if (spineD === '') {
+                  spineD = `M${sx},${sy}`;
+                  shadowD = `M${shX},${shY}`;
+                  glossD = `M${glX},${glY}`;
+                } else {
+                  spineD += `L${sx},${sy}`;
+                  shadowD += `L${shX},${shY}`;
+                  glossD += `L${glX},${glY}`;
                 }
               }
-              if (stride > 1 && visibleSegIndices[visibleSegIndices.length - 1] !== 0) {
-                if (isVisible(head.x, head.y, worm.radius + 16)) {
-                  visibleSegIndices.push(0);
-                }
-                shadowPts.push(`${(head.x + 3).toFixed(1)},${(head.y + 6).toFixed(1)}`);
+              if (stride > 1 && (segLen - 1) % stride !== 0) {
+                const sx = head.x.toFixed(1);
+                const sy = head.y.toFixed(1);
+                spineD += `L${sx},${sy}`;
+                shadowD += `L${(head.x + 3.5).toFixed(1)},${(head.y + 6.5).toFixed(1)}`;
+                glossD += `L${(head.x + gOffX).toFixed(1)},${(head.y + gOffY).toFixed(1)}`;
               }
+
+              const hasStripes = skin.stripeEvery > 0;
+              const stripeStep = Math.max(12, worm.radius * 0.85);
+              const stripeGap = Math.max(20, worm.radius * (skin.stripeEvery * 0.7));
 
               return (
                 <G key={worm.id}>
-                  {/* Single Consolidated Ground Drop Shadow Polyline per Worm */}
-                  {shadowPts.length >= 2 && (
-                    <Polyline
-                      points={shadowPts.join(' ')}
+                  {/* Optional Turbo / Sprint Outer Neon Glow */}
+                  {(worm.isBoosting || isPlayerBoosting) && (
+                    <Path
+                      d={spineD}
                       fill="none"
-                      stroke="rgba(5, 16, 36, 0.32)"
-                      strokeWidth={worm.radius * 1.92}
+                      stroke={isPlayerBoosting ? '#FACC15' : '#93C5FD'}
+                      strokeOpacity={0.28}
+                      strokeWidth={worm.radius * 2.5}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   )}
 
-                  {/* Glowing Turbo / Sprint Boost Aura */}
-                  {(worm.isBoosting || isPlayerBoosting) &&
-                    visibleSegIndices
-                      .filter((_, pos) => pos % 2 === 0)
-                      .map((idx) => {
-                        const seg = worm.segments[idx];
-                        return (
-                          <Circle
-                            key={`aura-${idx}`}
-                            cx={seg.x}
-                            cy={seg.y}
-                            r={worm.radius * 1.28}
-                            fill={
-                              isPlayerBoosting
-                                ? 'rgba(250, 204, 21, 0.25)'
-                                : 'rgba(147, 197, 253, 0.22)'
-                            }
-                          />
-                        );
-                      })}
+                  {/* Batched 3D Ground Drop Shadow */}
+                  <Path
+                    d={shadowD}
+                    fill="none"
+                    stroke="#051024"
+                    strokeOpacity={0.34}
+                    strokeWidth={worm.radius * 2.02}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
 
-                  {/* Overlapping 3D Spherical Body Segments */}
-                  {visibleSegIndices.map((idx, renderPos) => {
-                    const seg = worm.segments[idx];
-                    const taper =
-                      idx > segLen - 6 ? 0.55 + ((segLen - idx) / 6) * 0.45 : 1;
-                    const segR = worm.radius * taper;
-                    const isStripe = idx > 0 && idx % skin.stripeEvery === 0;
+                  {/* Deep Outer Shading Rim (3D Volumetric Contour) */}
+                  <Path
+                    d={spineD}
+                    fill="none"
+                    stroke={skin.shadow}
+                    strokeWidth={worm.radius * 2.08}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
 
-                    return (
-                      <G key={`seg-${idx}`}>
-                        <Circle
-                          cx={seg.x}
-                          cy={seg.y}
-                          r={segR}
-                          fill={isStripe ? skin.stripeColor : `url(#wz-skin-${skin.id})`}
-                          stroke={skin.shadow}
-                          strokeWidth={0.8}
-                        />
-                        {renderPos % 2 === 0 && (
-                          <Ellipse
-                            cx={seg.x - segR * 0.28}
-                            cy={seg.y - segR * 0.32}
-                            rx={segR * 0.38}
-                            ry={segR * 0.18}
-                            fill="rgba(255, 255, 255, 0.28)"
-                          />
-                        )}
-                      </G>
-                    );
-                  })}
+                  {/* Primary Saturated Tube Body */}
+                  <Path
+                    d={spineD}
+                    fill="none"
+                    stroke={skin.primary}
+                    strokeWidth={worm.radius * 1.88}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
 
-                  {/* Expressive 3D Cartoon Head (Mouth + Tracking Dual Eyes) */}
+                  {/* Optional Contrasting Skin Stripes (Single Dashed Stroke!) */}
+                  {hasStripes && (
+                    <Path
+                      d={spineD}
+                      fill="none"
+                      stroke={skin.stripeColor}
+                      strokeWidth={worm.radius * 1.84}
+                      strokeDasharray={`${stripeStep.toFixed(1)},${stripeGap.toFixed(1)}`}
+                      strokeLinecap="butt"
+                      strokeLinejoin="round"
+                    />
+                  )}
+
+                  {/* Top Tubular 3D Specular Gloss Reflection */}
+                  <Path
+                    d={glossD}
+                    fill="none"
+                    stroke={skin.highlight}
+                    strokeOpacity={0.42}
+                    strokeWidth={worm.radius * 0.62}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                  {/* Distinct Rounded 3D Head Cap */}
+                  <Circle
+                    cx={head.x}
+                    cy={head.y}
+                    r={worm.radius * 1.04}
+                    fill={skin.primary}
+                    stroke={skin.shadow}
+                    strokeWidth={1.2}
+                  />
+
+                  {/* Expressive Open/Closed Mouth */}
                   <Ellipse
                     cx={mouthX}
                     cy={mouthY}
@@ -453,6 +471,6 @@ ArenaSvgView.displayName = 'ArenaSvgView';
 const styles = StyleSheet.create({
   wrap: {
     overflow: 'hidden',
-    backgroundColor: '#123C73',
+    backgroundColor: 'transparent',
   },
 });
