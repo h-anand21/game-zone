@@ -13,6 +13,7 @@ import {
   PanResponder,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   createArenaState,
   stepArenaTick,
@@ -88,6 +89,7 @@ export const SnakeGame: React.FC<SnakeProps> = ({
   const simRef = useRef<ArenaState>(arenaState);
   const coinsCommittedRef = useRef<number>(0);
   const hudSyncTsRef = useRef<number>(0);
+  const joyMoveTsRef = useRef<number>(0);
   const saveRef = useRef<PersistentWormSave>(saveData);
 
   useEffect(() => {
@@ -249,11 +251,15 @@ export const SnakeGame: React.FC<SnakeProps> = ({
           const angle = Math.atan2(dy, dx);
           simRef.current.player.targetAngle = angle;
 
-          const clampedDist = Math.min(MAX_RADIUS, dist);
-          setJoyKnob({
-            x: origin.x + Math.cos(angle) * clampedDist,
-            y: origin.y + Math.sin(angle) * clampedDist,
-          });
+          const now = Date.now();
+          if (now - joyMoveTsRef.current >= 24) {
+            joyMoveTsRef.current = now;
+            const clampedDist = Math.min(MAX_RADIUS, dist);
+            setJoyKnob({
+              x: origin.x + Math.cos(angle) * clampedDist,
+              y: origin.y + Math.sin(angle) * clampedDist,
+            });
+          }
         }
       },
       onPanResponderRelease: () => {
@@ -356,13 +362,14 @@ export const SnakeGame: React.FC<SnakeProps> = ({
     [persistSave]
   );
 
-  const handleExit = () => {
-    onFinish?.(Math.round(arenaState.player.weight), arenaState.player.weight >= 500, {
-      bestWeight: saveData.bestWeight,
-      kills: arenaState.player.kills,
-      coinsCollected: arenaState.coinsCollectedThisRun,
+  const handleExit = useCallback(() => {
+    const s = simRef.current;
+    onFinish?.(Math.round(s.player.weight), s.player.weight >= 500, {
+      bestWeight: saveRef.current.bestWeight,
+      kills: s.player.kills,
+      coinsCollected: s.coinsCollectedThisRun,
     });
-  };
+  }, [onFinish]);
 
   const handlePausePress = useCallback(() => setIsLocalPaused(true), []);
 
@@ -377,7 +384,15 @@ export const SnakeGame: React.FC<SnakeProps> = ({
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* Full-Screen Touch Steering Layer + 3D SVG Arena */}
+      {/* Hardware-Accelerated Blue Arena Floor Gradient */}
+      <LinearGradient
+        colors={['#1D5EA8', '#164B8B', '#0E3668']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {/* Full-Screen Touch Steering Layer + Glossy 60fps Path-Batched SVG Arena */}
       <View style={StyleSheet.absoluteFill} {...panHandlers}>
         <ArenaSvgView
           state={arenaState}
@@ -407,64 +422,70 @@ export const SnakeGame: React.FC<SnakeProps> = ({
         />
       )}
 
-      {/* Pre-Match Skin Wardrobe, Mode Selector & Booster Shop */}
-      <WormHubModal
-        visible={showHub}
-        mode={mode}
-        coins={saveData.coins}
-        bestWeight={saveData.bestWeight}
-        selectedSkin={saveData.selectedSkin}
-        unlockedSkins={saveData.unlockedSkins}
-        boosterInventory={saveData.boosterInventory}
-        onSelectMode={setMode}
-        onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
-        onBuyBooster={handleBuyBooster}
-        onPlay={() => startNewArenaRun(mode, saveData.selectedSkin)}
-        onExit={handleExit}
-      />
+      {/* Pre-Match Skin Wardrobe, Mode Selector & Booster Shop (mounted only when visible!) */}
+      {showHub && (
+        <WormHubModal
+          visible={showHub}
+          mode={mode}
+          coins={saveData.coins}
+          bestWeight={saveData.bestWeight}
+          selectedSkin={saveData.selectedSkin}
+          unlockedSkins={saveData.unlockedSkins}
+          boosterInventory={saveData.boosterInventory}
+          onSelectMode={setMode}
+          onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
+          onBuyBooster={handleBuyBooster}
+          onPlay={() => startNewArenaRun(mode, saveData.selectedSkin)}
+          onExit={handleExit}
+        />
+      )}
 
-      {/* Game Over / Match Summary */}
-      <WormGameOverModal
-        visible={arenaState.gameOver}
-        reason={arenaState.deathReason}
-        killedByName={arenaState.killedByName}
-        finalWeight={arenaState.player.weight}
-        bestWeight={saveData.bestWeight}
-        kills={arenaState.player.kills}
-        coinsEarned={arenaState.coinsCollectedThisRun}
-        chestsOpened={arenaState.chestsOpenedThisRun}
-        onPlayAgain={() => startNewArenaRun(mode, saveData.selectedSkin)}
-        onOpenWardrobe={() => {
-          simRef.current = createArenaState(mode, saveData.selectedSkin, 'You');
-          setArenaState(simRef.current);
-          setShowHub(true);
-        }}
-        onExit={handleExit}
-      />
+      {/* Game Over / Match Summary (mounted only when visible!) */}
+      {arenaState.gameOver && !showHub && (
+        <WormGameOverModal
+          visible={arenaState.gameOver && !showHub}
+          reason={arenaState.deathReason}
+          killedByName={arenaState.killedByName}
+          finalWeight={arenaState.player.weight}
+          bestWeight={saveData.bestWeight}
+          kills={arenaState.player.kills}
+          coinsEarned={arenaState.coinsCollectedThisRun}
+          chestsOpened={arenaState.chestsOpenedThisRun}
+          onPlayAgain={() => startNewArenaRun(mode, saveData.selectedSkin)}
+          onOpenWardrobe={() => {
+            simRef.current = createArenaState(mode, saveData.selectedSkin, 'You');
+            setArenaState(simRef.current);
+            setShowHub(true);
+          }}
+          onExit={handleExit}
+        />
+      )}
 
-      {/* Pause & Settings */}
-      <WormPauseModal
-        visible={isLocalPaused}
-        soundEnabled={soundEnabled}
-        hapticsEnabled={hapticsEnabled}
-        onToggleSound={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          WormSound.setEnabled(next);
-        }}
-        onToggleHaptics={() => {
-          const next = !hapticsEnabled;
-          setHapticsEnabled(next);
-          WormHaptics.setEnabled(next);
-        }}
-        onResume={() => setIsLocalPaused(false)}
-        onRestart={() => startNewArenaRun(mode, saveData.selectedSkin)}
-        onOpenWardrobe={() => {
-          setIsLocalPaused(false);
-          setShowHub(true);
-        }}
-        onExit={handleExit}
-      />
+      {/* Pause & Settings (mounted only when visible!) */}
+      {isLocalPaused && (
+        <WormPauseModal
+          visible={isLocalPaused}
+          soundEnabled={soundEnabled}
+          hapticsEnabled={hapticsEnabled}
+          onToggleSound={() => {
+            const next = !soundEnabled;
+            setSoundEnabled(next);
+            WormSound.setEnabled(next);
+          }}
+          onToggleHaptics={() => {
+            const next = !hapticsEnabled;
+            setHapticsEnabled(next);
+            WormHaptics.setEnabled(next);
+          }}
+          onResume={() => setIsLocalPaused(false)}
+          onRestart={() => startNewArenaRun(mode, saveData.selectedSkin)}
+          onOpenWardrobe={() => {
+            setIsLocalPaused(false);
+            setShowHub(true);
+          }}
+          onExit={handleExit}
+        />
+      )}
     </View>
   );
 };
