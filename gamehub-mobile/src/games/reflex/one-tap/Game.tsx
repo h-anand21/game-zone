@@ -23,7 +23,6 @@ import { PISTOL_SKINS } from './themes';
 import { RopeHaptics } from './haptics';
 import { RopeSound } from './sound';
 import { PendulumStageSvg } from './components/PendulumStageSvg';
-import { PistolOverlaySvg } from './components/PistolOverlaySvg';
 import { PendulumHud } from './components/PendulumHud';
 import {
   PendulumResultModal,
@@ -67,6 +66,16 @@ export const OneTapGame: React.FC<OneTapProps> = ({
   const [gameState, setGameState] = useState<RopeBlitzState>(() =>
     createRopeBlitzState(1, 'matte_tactical', 'auto')
   );
+  const [hudState, setHudState] = useState(() => ({
+    stageNumber: gameState.stageNumber,
+    themeId: gameState.themeId,
+    hitsScored: gameState.hitsScored,
+    requiredHits: gameState.requiredHits,
+    ammoRemaining: gameState.ammoRemaining,
+    score: gameState.score,
+    streak: gameState.streak,
+    shotsFired: gameState.shotsFired,
+  }));
 
   const [showStages, setShowStages] = useState(false);
   const [showArmory, setShowArmory] = useState(false);
@@ -77,6 +86,33 @@ export const OneTapGame: React.FC<OneTapProps> = ({
   const stateRef = useRef<RopeBlitzState>(gameState);
   const saveRef = useRef<PersistentRopeSave>(saveData);
   const coinsCommittedRef = useRef<number>(0);
+
+  const syncHudFromState = useCallback((st: RopeBlitzState) => {
+    setHudState((prev) => {
+      if (
+        prev.stageNumber === st.stageNumber &&
+        prev.themeId === st.themeId &&
+        prev.hitsScored === st.hitsScored &&
+        prev.requiredHits === st.requiredHits &&
+        prev.ammoRemaining === st.ammoRemaining &&
+        prev.score === st.score &&
+        prev.streak === st.streak &&
+        prev.shotsFired === st.shotsFired
+      ) {
+        return prev;
+      }
+      return {
+        stageNumber: st.stageNumber,
+        themeId: st.themeId,
+        hitsScored: st.hitsScored,
+        requiredHits: st.requiredHits,
+        ammoRemaining: st.ammoRemaining,
+        score: st.score,
+        streak: st.streak,
+        shotsFired: st.shotsFired,
+      };
+    });
+  }, []);
 
   useEffect(() => {
     saveRef.current = saveData;
@@ -130,9 +166,10 @@ export const OneTapGame: React.FC<OneTapProps> = ({
         stateRef.current = initial;
         coinsCommittedRef.current = 0;
         setGameState(initial);
+        syncHudFromState(initial);
       })
       .catch(() => {});
-  }, []);
+  }, [syncHudFromState]);
 
   const loadStage = useCallback(
     (
@@ -147,10 +184,11 @@ export const OneTapGame: React.FC<OneTapProps> = ({
       stateRef.current = fresh;
       coinsCommittedRef.current = 0;
       setGameState(fresh);
+      syncHudFromState(fresh);
       setShowStages(false);
       setIsLocalPaused(false);
     },
-    []
+    [syncHudFromState]
   );
 
   // 60fps Pendulum Swing + Shatter Shard Animation Loop
@@ -194,6 +232,7 @@ export const OneTapGame: React.FC<OneTapProps> = ({
     const res = firePistolShot(curState);
     stateRef.current = res.nextState;
     setGameState(res.nextState);
+    syncHudFromState(res.nextState);
 
     RopeSound.playShot();
     RopeHaptics.pistolKick();
@@ -235,7 +274,7 @@ export const OneTapGame: React.FC<OneTapProps> = ({
     if (updatedSave !== curSave) {
       persistSave(updatedSave);
     }
-  }, [persistSave]);
+  }, [persistSave, syncHudFromState]);
 
   const handleSelectOrUnlockSkin = useCallback(
     (skinId: PistolSkinId) => {
@@ -269,8 +308,9 @@ export const OneTapGame: React.FC<OneTapProps> = ({
       const resolved = getGalleryThemeForStage(stateRef.current.stageNumber, themeChoice);
       stateRef.current = { ...stateRef.current, themeId: resolved };
       setGameState(stateRef.current);
+      syncHudFromState(stateRef.current);
     },
-    [persistSave]
+    [persistSave, syncHudFromState]
   );
 
   const handleExit = useCallback(() => {
@@ -282,8 +322,36 @@ export const OneTapGame: React.FC<OneTapProps> = ({
   }, [onFinish]);
 
   const handleOpenStages = useCallback(() => setShowStages(true), []);
+  const handleCloseStages = useCallback(() => setShowStages(false), []);
   const handleOpenShop = useCallback(() => setShowArmory(true), []);
+  const handleCloseShop = useCallback(() => setShowArmory(false), []);
   const handleOpenPause = useCallback(() => setIsLocalPaused(true), []);
+  const handleClosePause = useCallback(() => setIsLocalPaused(false), []);
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      RopeSound.setEnabled(next);
+      return next;
+    });
+  }, []);
+  const handleToggleHaptics = useCallback(() => {
+    setHapticsEnabled((prev) => {
+      const next = !prev;
+      RopeHaptics.setEnabled(next);
+      return next;
+    });
+  }, []);
+  const handleRestartStage = useCallback(() => {
+    loadStage(stateRef.current.stageNumber);
+  }, [loadStage]);
+  const handleResultPrimary = useCallback(() => {
+    const cur = stateRef.current;
+    loadStage(cur.status === 'won' ? cur.stageNumber + 1 : cur.stageNumber);
+  }, [loadStage]);
+  const handlePauseOpenShop = useCallback(() => {
+    setIsLocalPaused(false);
+    setShowArmory(true);
+  }, []);
 
   const accuracyPercent =
     gameState.shotsFired > 0
@@ -294,40 +362,31 @@ export const OneTapGame: React.FC<OneTapProps> = ({
     <View style={styles.root}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      {/* 1. Tap-Anywhere Fullscreen Trigger wrapping Pendulum Bottles & Pistol Viewmodel */}
+      {/* 1. Unified 60fps Obsidian Void, Pendulum Bottles & First-Person Pistol */}
+      <PendulumStageSvg
+        state={gameState}
+        width={SCREEN_WIDTH}
+        height={SCREEN_HEIGHT}
+      />
+
+      {/* 2. Zero-Latency Transparent Tap Layer (sibling, never wraps <Svg>) */}
       <Pressable
-        style={StyleSheet.absoluteFill}
+        style={styles.tapOverlay}
         onPressIn={handleTapShoot}
         disabled={!isLoopActive || gameState.status !== 'playing'}
-      >
-        <PendulumStageSvg
-          state={gameState}
-          width={SCREEN_WIDTH}
-          height={SCREEN_HEIGHT}
-        />
+      />
 
-        <PistolOverlaySvg
-          width={SCREEN_WIDTH}
-          height={SCREEN_HEIGHT}
-          skinId={gameState.skinId}
-          recoil={gameState.recoil}
-          muzzleFlashMs={gameState.muzzleFlashMs}
-          hitMarkerMs={gameState.hitMarkerMs}
-          hitMarkerCritical={gameState.hitMarkerCritical}
-        />
-      </Pressable>
-
-      {/* 2. Screenshot-Matched Yellow 0/8 Ribbon + Bullet xN + Top Action Bar */}
+      {/* 3. Screenshot-Matched Yellow 0/8 Ribbon + Bullet xN + Corner Top Bar */}
       <PendulumHud
-        stageNumber={gameState.stageNumber}
-        themeId={gameState.themeId}
-        hitsScored={gameState.hitsScored}
-        requiredHits={gameState.requiredHits}
-        ammoRemaining={gameState.ammoRemaining}
-        score={gameState.score}
-        streak={gameState.streak}
+        stageNumber={hudState.stageNumber}
+        themeId={hudState.themeId}
+        hitsScored={hudState.hitsScored}
+        requiredHits={hudState.requiredHits}
+        ammoRemaining={hudState.ammoRemaining}
+        score={hudState.score}
+        streak={hudState.streak}
         totalCoins={saveData.coins}
-        shotsFired={gameState.shotsFired}
+        shotsFired={hudState.shotsFired}
         screenHeight={SCREEN_HEIGHT}
         onExit={handleExit}
         onOpenStages={handleOpenStages}
@@ -335,71 +394,62 @@ export const OneTapGame: React.FC<OneTapProps> = ({
         onOpenPause={handleOpenPause}
       />
 
-      {/* Modals */}
-      <PendulumStageModal
-        visible={showStages}
-        currentStage={gameState.stageNumber}
-        unlockedStage={saveData.unlockedStage}
-        onSelectStage={(st) => loadStage(st)}
-        onClose={() => setShowStages(false)}
-      />
+      {/* Conditional Modals (zero reconciliation overhead during active play) */}
+      {showStages && (
+        <PendulumStageModal
+          visible
+          currentStage={gameState.stageNumber}
+          unlockedStage={saveData.unlockedStage}
+          onSelectStage={loadStage}
+          onClose={handleCloseStages}
+        />
+      )}
 
-      <PendulumArmoryModal
-        visible={showArmory}
-        coins={saveData.coins}
-        selectedSkin={saveData.selectedSkin}
-        unlockedSkins={saveData.unlockedSkins}
-        pinnedThemeId={saveData.pinnedThemeId}
-        onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
-        onSelectTheme={handleSelectTheme}
-        onClose={() => setShowArmory(false)}
-      />
+      {showArmory && (
+        <PendulumArmoryModal
+          visible
+          coins={saveData.coins}
+          selectedSkin={saveData.selectedSkin}
+          unlockedSkins={saveData.unlockedSkins}
+          pinnedThemeId={saveData.pinnedThemeId}
+          onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
+          onSelectTheme={handleSelectTheme}
+          onClose={handleCloseShop}
+        />
+      )}
 
-      <PendulumResultModal
-        visible={gameState.status !== 'playing' && !showStages && !showArmory}
-        won={gameState.status === 'won'}
-        stageNumber={gameState.stageNumber}
-        score={gameState.score}
-        bestScore={saveData.bestScore}
-        hitsScored={gameState.hitsScored}
-        requiredHits={gameState.requiredHits}
-        accuracyPercent={accuracyPercent}
-        coinsEarned={gameState.coinsEarnedThisStage}
-        onPrimaryAction={() =>
-          loadStage(
-            gameState.status === 'won'
-              ? gameState.stageNumber + 1
-              : gameState.stageNumber
-          )
-        }
-        onReplay={() => loadStage(gameState.stageNumber)}
-        onOpenShop={() => setShowArmory(true)}
-        onExit={handleExit}
-      />
+      {gameState.status !== 'playing' && !showStages && !showArmory && (
+        <PendulumResultModal
+          visible
+          won={gameState.status === 'won'}
+          stageNumber={gameState.stageNumber}
+          score={gameState.score}
+          bestScore={saveData.bestScore}
+          hitsScored={gameState.hitsScored}
+          requiredHits={gameState.requiredHits}
+          accuracyPercent={accuracyPercent}
+          coinsEarned={gameState.coinsEarnedThisStage}
+          onPrimaryAction={handleResultPrimary}
+          onReplay={handleRestartStage}
+          onOpenShop={handleOpenShop}
+          onExit={handleExit}
+        />
+      )}
 
-      <PendulumPauseModal
-        visible={isLocalPaused}
-        stageNumber={gameState.stageNumber}
-        soundEnabled={soundEnabled}
-        hapticsEnabled={hapticsEnabled}
-        onToggleSound={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          RopeSound.setEnabled(next);
-        }}
-        onToggleHaptics={() => {
-          const next = !hapticsEnabled;
-          setHapticsEnabled(next);
-          RopeHaptics.setEnabled(next);
-        }}
-        onResume={() => setIsLocalPaused(false)}
-        onRestart={() => loadStage(gameState.stageNumber)}
-        onOpenShop={() => {
-          setIsLocalPaused(false);
-          setShowArmory(true);
-        }}
-        onExit={handleExit}
-      />
+      {isLocalPaused && (
+        <PendulumPauseModal
+          visible
+          stageNumber={gameState.stageNumber}
+          soundEnabled={soundEnabled}
+          hapticsEnabled={hapticsEnabled}
+          onToggleSound={handleToggleSound}
+          onToggleHaptics={handleToggleHaptics}
+          onResume={handleClosePause}
+          onRestart={handleRestartStage}
+          onOpenShop={handlePauseOpenShop}
+          onExit={handleExit}
+        />
+      )}
     </View>
   );
 };
@@ -410,5 +460,12 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#030305',
+  },
+  tapOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
 });

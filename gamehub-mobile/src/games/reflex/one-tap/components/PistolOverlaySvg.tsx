@@ -8,9 +8,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Svg, {
-  Defs,
-  RadialGradient,
-  Stop,
   Circle,
   Rect,
   Path,
@@ -209,7 +206,8 @@ const StaticCenterCrosshair: React.FC<{
       cy={reticleY}
       r={22}
       fill="none"
-      stroke="rgba(63, 63, 70, 0.85)"
+      stroke="#3F3F46"
+      strokeOpacity={0.85}
       strokeWidth={2.5}
     />
     <Circle
@@ -217,7 +215,8 @@ const StaticCenterCrosshair: React.FC<{
       cy={reticleY}
       r={12}
       fill="none"
-      stroke="rgba(82, 82, 91, 0.82)"
+      stroke="#52525B"
+      strokeOpacity={0.82}
       strokeWidth={1.6}
     />
     <Circle cx={cx} cy={reticleY} r={2.2} fill="#EF4444" opacity={0.85} />
@@ -282,14 +281,6 @@ export const PistolOverlaySvg: React.FC<PistolOverlaySvgProps> = React.memo(
     return (
       <View style={[styles.wrap, { width, height }]} pointerEvents="none">
         <Svg width={width} height={height}>
-          <Defs>
-            <RadialGradient id="po-flash" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={1} />
-              <Stop offset="45%" stopColor="#FACC15" stopOpacity={0.9} />
-              <Stop offset="100%" stopColor="#F97316" stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-
           {/* 1. Center Tactical Reticle + Brief Hit Marker */}
           <StaticCenterCrosshair cx={cx} reticleY={reticleY} />
           {hitMarkerMs > 0 && (
@@ -309,11 +300,12 @@ export const PistolOverlaySvg: React.FC<PistolOverlaySvgProps> = React.memo(
           <G transform={`translate(0, ${kickY.toFixed(1)})`}>
             {muzzleFlashMs > 0 && (
               <G transform={`translate(${cx.toFixed(1)}, ${(gunTopY - 12).toFixed(1)})`}>
-                <Circle cx={0} cy={0} r={32} fill="url(#po-flash)" opacity={0.92} />
+                <Circle cx={0} cy={0} r={32} fill="#F97316" opacity={0.32} />
+                <Circle cx={0} cy={0} r={20} fill="#FACC15" opacity={0.62} />
                 <Polygon
                   points="0,-28 6,-7 24,-10 9,4 16,20 0,8 -16,20 -9,4 -24,-10 -6,-7"
                   fill="#FEF9C3"
-                  opacity={0.86}
+                  opacity={0.88}
                 />
               </G>
             )}
