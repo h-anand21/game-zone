@@ -328,7 +328,7 @@ export const AimRushGame: React.FC<AimRushProps> = ({
     if (updatedSave !== curSave) {
       persistSave(updatedSave);
     }
-  }, [persistSave]);
+  }, [persistSave, syncHudFromState]);
 
   const handleSelectOrUnlockSkin = useCallback(
     (skinId: RifleSkinId) => {
