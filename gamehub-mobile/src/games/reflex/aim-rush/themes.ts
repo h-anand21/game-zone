@@ -75,7 +75,7 @@ export const RANGE_THEMES: Record<RangeThemeId, RangeThemePalette> = {
     id: 'midnight_yard',
     label: 'Midnight Neon Yard',
     skyColors: ['#020617', '#0F172A', '#1E293B'],
-    cloudColor: 'rgba(148, 163, 184, 0.25)',
+    cloudColor: '#64748B',
     farRidgeColor: '#1E293B',
     mesaDark: '#0F172A',
     mesaMid: '#1E293B',
