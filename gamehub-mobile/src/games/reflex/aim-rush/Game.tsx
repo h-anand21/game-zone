@@ -69,6 +69,15 @@ export const AimRushGame: React.FC<AimRushProps> = ({
   const [gameState, setGameState] = useState<BlitzGameState>(() =>
     createBlitzGameState(1, 'walnut_crimson', 'auto')
   );
+  const [hudState, setHudState] = useState(() => ({
+    stageNumber: gameState.stageNumber,
+    remainingBottles: Math.max(0, gameState.requiredHits - gameState.hitsScored),
+    totalBottles: gameState.requiredHits,
+    timeRemainingSec: Math.max(0, Math.ceil(gameState.timeRemainingMs / 1000)),
+    score: gameState.score,
+    streak: gameState.streak,
+    shotsFired: gameState.shotsFired,
+  }));
 
   const [showStages, setShowStages] = useState(false);
   const [showArmory, setShowArmory] = useState(false);
@@ -79,6 +88,33 @@ export const AimRushGame: React.FC<AimRushProps> = ({
   const stateRef = useRef<BlitzGameState>(gameState);
   const saveRef = useRef<PersistentBlitzSave>(saveData);
   const coinsCommittedRef = useRef<number>(0);
+
+  const syncHudFromState = useCallback((st: BlitzGameState) => {
+    const remaining = Math.max(0, st.requiredHits - st.hitsScored);
+    const sec = Math.max(0, Math.ceil(st.timeRemainingMs / 1000));
+    setHudState((prev) => {
+      if (
+        prev.stageNumber === st.stageNumber &&
+        prev.remainingBottles === remaining &&
+        prev.totalBottles === st.requiredHits &&
+        prev.timeRemainingSec === sec &&
+        prev.score === st.score &&
+        prev.streak === st.streak &&
+        prev.shotsFired === st.shotsFired
+      ) {
+        return prev;
+      }
+      return {
+        stageNumber: st.stageNumber,
+        remainingBottles: remaining,
+        totalBottles: st.requiredHits,
+        timeRemainingSec: sec,
+        score: st.score,
+        streak: st.streak,
+        shotsFired: st.shotsFired,
+      };
+    });
+  }, []);
 
   useEffect(() => {
     saveRef.current = saveData;
@@ -132,9 +168,10 @@ export const AimRushGame: React.FC<AimRushProps> = ({
         stateRef.current = initial;
         coinsCommittedRef.current = 0;
         setGameState(initial);
+        syncHudFromState(initial);
       })
       .catch(() => {});
-  }, []);
+  }, [syncHudFromState]);
 
   const loadStage = useCallback(
     (
@@ -149,10 +186,11 @@ export const AimRushGame: React.FC<AimRushProps> = ({
       stateRef.current = fresh;
       coinsCommittedRef.current = 0;
       setGameState(fresh);
+      syncHudFromState(fresh);
       setShowStages(false);
       setIsLocalPaused(false);
     },
-    []
+    [syncHudFromState]
   );
 
   // 60fps Game Loop (Sway, Moving Targets, Shards & Countdown)
@@ -177,6 +215,7 @@ export const AimRushGame: React.FC<AimRushProps> = ({
       const step = stepBlitzPhysics(stateRef.current, dtMs);
       stateRef.current = step.nextState;
       setGameState(step.nextState);
+      syncHudFromState(step.nextState);
 
       if (step.timedOut) {
         BlitzHaptics.trapPenalty();
@@ -189,7 +228,7 @@ export const AimRushGame: React.FC<AimRushProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isLoopActive]);
+  }, [isLoopActive, syncHudFromState]);
 
   // Drag-Anywhere Smooth Sniper Scope PanResponder
   const prevTouchRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -221,7 +260,6 @@ export const AimRushGame: React.FC<AimRushProps> = ({
         if (stateRef.current.status !== 'playing') return;
         const panned = applyAimPan(stateRef.current, dx, dy, true);
         stateRef.current = panned;
-        setGameState(panned);
       },
       onPanResponderRelease: () => {
         if (stateRef.current.status === 'playing') {
@@ -246,6 +284,7 @@ export const AimRushGame: React.FC<AimRushProps> = ({
     const res = fireSniperShot(curState);
     stateRef.current = res.nextState;
     setGameState(res.nextState);
+    syncHudFromState(res.nextState);
 
     BlitzSound.playShot();
     BlitzHaptics.shotRecoil();
@@ -336,11 +375,37 @@ export const AimRushGame: React.FC<AimRushProps> = ({
   }, [onFinish]);
 
   const handleOpenStages = useCallback(() => setShowStages(true), []);
+  const handleCloseStages = useCallback(() => setShowStages(false), []);
   const handleOpenShop = useCallback(() => setShowArmory(true), []);
+  const handleCloseShop = useCallback(() => setShowArmory(false), []);
   const handleOpenPause = useCallback(() => setIsLocalPaused(true), []);
+  const handleClosePause = useCallback(() => setIsLocalPaused(false), []);
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      BlitzSound.setEnabled(next);
+      return next;
+    });
+  }, []);
+  const handleToggleHaptics = useCallback(() => {
+    setHapticsEnabled((prev) => {
+      const next = !prev;
+      BlitzHaptics.setEnabled(next);
+      return next;
+    });
+  }, []);
+  const handleRestartStage = useCallback(() => {
+    loadStage(stateRef.current.stageNumber);
+  }, [loadStage]);
+  const handleResultPrimary = useCallback(() => {
+    const cur = stateRef.current;
+    loadStage(cur.status === 'won' ? cur.stageNumber + 1 : cur.stageNumber);
+  }, [loadStage]);
+  const handlePauseOpenShop = useCallback(() => {
+    setIsLocalPaused(false);
+    setShowArmory(true);
+  }, []);
 
-  const remainingBottles = Math.max(0, gameState.requiredHits - gameState.hitsScored);
-  const timeRemainingSec = Math.max(0, Math.ceil(gameState.timeRemainingMs / 1000));
   const accuracyPercent =
     gameState.shotsFired > 0
       ? Math.min(100, Math.round((gameState.shotsConnected / gameState.shotsFired) * 100))
@@ -368,14 +433,14 @@ export const AimRushGame: React.FC<AimRushProps> = ({
 
       {/* 3. Tactical Top Wing HUD ("5/5 | Core | TIME: 12S") + Red Bullet Trigger */}
       <SniperHud
-        stageNumber={gameState.stageNumber}
-        remainingBottles={remainingBottles}
-        totalBottles={gameState.requiredHits}
-        timeRemainingSec={timeRemainingSec}
-        score={gameState.score}
-        streak={gameState.streak}
+        stageNumber={hudState.stageNumber}
+        remainingBottles={hudState.remainingBottles}
+        totalBottles={hudState.totalBottles}
+        timeRemainingSec={hudState.timeRemainingSec}
+        score={hudState.score}
+        streak={hudState.streak}
         totalCoins={saveData.coins}
-        shotsFired={gameState.shotsFired}
+        shotsFired={hudState.shotsFired}
         onShoot={handleShoot}
         onExit={handleExit}
         onOpenStages={handleOpenStages}
@@ -383,74 +448,62 @@ export const AimRushGame: React.FC<AimRushProps> = ({
         onOpenPause={handleOpenPause}
       />
 
-      {/* Stage Selector */}
-      <BlitzStageModal
-        visible={showStages}
-        currentStage={gameState.stageNumber}
-        unlockedStage={saveData.unlockedStage}
-        onSelectStage={(st) => loadStage(st)}
-        onClose={() => setShowStages(false)}
-      />
+      {/* Conditional Modals (zero 60fps overhead while closed) */}
+      {showStages && (
+        <BlitzStageModal
+          visible
+          currentStage={gameState.stageNumber}
+          unlockedStage={saveData.unlockedStage}
+          onSelectStage={loadStage}
+          onClose={handleCloseStages}
+        />
+      )}
 
-      {/* Armory & Biome Shop */}
-      <BlitzArmoryModal
-        visible={showArmory}
-        coins={saveData.coins}
-        selectedSkin={saveData.selectedSkin}
-        unlockedSkins={saveData.unlockedSkins}
-        pinnedThemeId={saveData.pinnedThemeId}
-        onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
-        onSelectTheme={handleSelectTheme}
-        onClose={() => setShowArmory(false)}
-      />
+      {showArmory && (
+        <BlitzArmoryModal
+          visible
+          coins={saveData.coins}
+          selectedSkin={saveData.selectedSkin}
+          unlockedSkins={saveData.unlockedSkins}
+          pinnedThemeId={saveData.pinnedThemeId}
+          onSelectOrUnlockSkin={handleSelectOrUnlockSkin}
+          onSelectTheme={handleSelectTheme}
+          onClose={handleCloseShop}
+        />
+      )}
 
-      {/* Win / Time Up Result */}
-      <BlitzResultModal
-        visible={gameState.status !== 'playing' && !showStages && !showArmory}
-        won={gameState.status === 'won'}
-        stageNumber={gameState.stageNumber}
-        score={gameState.score}
-        bestScore={saveData.bestScore}
-        hitsScored={gameState.hitsScored}
-        requiredHits={gameState.requiredHits}
-        accuracyPercent={accuracyPercent}
-        coinsEarned={gameState.coinsEarnedThisStage}
-        onPrimaryAction={() =>
-          loadStage(
-            gameState.status === 'won'
-              ? gameState.stageNumber + 1
-              : gameState.stageNumber
-          )
-        }
-        onReplay={() => loadStage(gameState.stageNumber)}
-        onOpenShop={() => setShowArmory(true)}
-        onExit={handleExit}
-      />
+      {gameState.status !== 'playing' && !showStages && !showArmory && (
+        <BlitzResultModal
+          visible
+          won={gameState.status === 'won'}
+          stageNumber={gameState.stageNumber}
+          score={gameState.score}
+          bestScore={saveData.bestScore}
+          hitsScored={gameState.hitsScored}
+          requiredHits={gameState.requiredHits}
+          accuracyPercent={accuracyPercent}
+          coinsEarned={gameState.coinsEarnedThisStage}
+          onPrimaryAction={handleResultPrimary}
+          onReplay={handleRestartStage}
+          onOpenShop={handleOpenShop}
+          onExit={handleExit}
+        />
+      )}
 
-      {/* Pause & Settings */}
-      <BlitzPauseModal
-        visible={isLocalPaused}
-        stageNumber={gameState.stageNumber}
-        soundEnabled={soundEnabled}
-        hapticsEnabled={hapticsEnabled}
-        onToggleSound={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          BlitzSound.setEnabled(next);
-        }}
-        onToggleHaptics={() => {
-          const next = !hapticsEnabled;
-          setHapticsEnabled(next);
-          BlitzHaptics.setEnabled(next);
-        }}
-        onResume={() => setIsLocalPaused(false)}
-        onRestart={() => loadStage(gameState.stageNumber)}
-        onOpenShop={() => {
-          setIsLocalPaused(false);
-          setShowArmory(true);
-        }}
-        onExit={handleExit}
-      />
+      {isLocalPaused && (
+        <BlitzPauseModal
+          visible
+          stageNumber={gameState.stageNumber}
+          soundEnabled={soundEnabled}
+          hapticsEnabled={hapticsEnabled}
+          onToggleSound={handleToggleSound}
+          onToggleHaptics={handleToggleHaptics}
+          onResume={handleClosePause}
+          onRestart={handleRestartStage}
+          onOpenShop={handlePauseOpenShop}
+          onExit={handleExit}
+        />
+      )}
     </View>
   );
 };

@@ -12,6 +12,15 @@ type SoundInstance = InstanceType<typeof ExpoAudioNamespace.Sound>;
 
 let soundEnabled = true;
 const cachedSounds: Partial<Record<SoundKey, SoundInstance>> = {};
+const lastPlayedAt: Partial<Record<SoundKey, number>> = {};
+const SOUND_COOLDOWN_MS: Record<SoundKey, number> = {
+  shot: 75,
+  shatter: 75,
+  armor: 95,
+  nitro: 110,
+  trap: 110,
+  win: 220,
+};
 let initPromise: Promise<void> | null = null;
 
 function isExponentAvAvailable(): boolean {
@@ -198,8 +207,12 @@ async function ensureInitialized(): Promise<void> {
 
 function replay(key: SoundKey): void {
   if (!soundEnabled) return;
+  const now = Date.now();
+  const last = lastPlayedAt[key] ?? 0;
+  if (now - last < SOUND_COOLDOWN_MS[key]) return;
   const s = cachedSounds[key];
   if (s) {
+    lastPlayedAt[key] = now;
     s.setPositionAsync(0)
       .then(() => s.playAsync())
       .catch(() => {});

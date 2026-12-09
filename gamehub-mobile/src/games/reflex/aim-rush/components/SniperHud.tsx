@@ -70,8 +70,10 @@ const BulletFireButton: React.FC<{ onPressIn: () => void }> = React.memo(({ onPr
         cx="45"
         cy="45"
         r="41.5"
-        fill="rgba(185, 28, 28, 0.24)"
-        stroke="rgba(255, 255, 255, 0.72)"
+        fill="#B91C1C"
+        fillOpacity={0.24}
+        stroke="#FFFFFF"
+        strokeOpacity={0.72}
         strokeWidth={1.8}
       />
       <Line x1="45" y1="1.5" x2="45" y2="7.5" stroke="#FCA5A5" strokeWidth={2.6} strokeLinecap="round" />
@@ -93,7 +95,8 @@ const BulletFireButton: React.FC<{ onPressIn: () => void }> = React.memo(({ onPr
         cy="45"
         r="30.5"
         fill="none"
-        stroke="rgba(255, 255, 255, 0.22)"
+        stroke="#FFFFFF"
+        strokeOpacity={0.22}
         strokeWidth={1.2}
       />
 
@@ -101,7 +104,8 @@ const BulletFireButton: React.FC<{ onPressIn: () => void }> = React.memo(({ onPr
       <Path
         d="M 22 31 A 25 25 0 0 1 60 19"
         fill="none"
-        stroke="rgba(255, 255, 255, 0.7)"
+        stroke="#FFFFFF"
+        strokeOpacity={0.7}
         strokeWidth={3.4}
         strokeLinecap="round"
       />
@@ -218,7 +222,7 @@ export const SniperHud: React.FC<SniperHudProps> = React.memo(
                 stroke="#DC2626"
                 strokeWidth={2}
               />
-              <Line x1="14" y1="18" x2="112" y2="18" stroke="rgba(255,255,255,0.16)" strokeWidth={1} />
+              <Line x1="14" y1="18" x2="112" y2="18" stroke="#FFFFFF" strokeOpacity={0.16} strokeWidth={1} />
 
               {/* Right Chamfered Armored Wing Plate */}
               <Polygon
@@ -227,13 +231,13 @@ export const SniperHud: React.FC<SniperHudProps> = React.memo(
                 stroke={isUrgent ? '#F87171' : '#DC2626'}
                 strokeWidth={2}
               />
-              <Line x1="192" y1="18" x2="290" y2="18" stroke="rgba(255,255,255,0.16)" strokeWidth={1} />
+              <Line x1="192" y1="18" x2="290" y2="18" stroke="#FFFFFF" strokeOpacity={0.16} strokeWidth={1} />
 
               {/* Center Circular Glowing Laser Radar Core */}
               <Circle cx="152" cy="31" r="28" fill="#18181B" stroke="#DC2626" strokeWidth={2.4} />
               <Circle cx="152" cy="31" r="22.5" fill="url(#hud-core)" stroke="#3F3F46" strokeWidth={1.6} />
-              <Circle cx="152" cy="31" r="14" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={1} strokeDasharray="3,3" />
-              <Circle cx="152" cy="31" r="7" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={0.9} />
+              <Circle cx="152" cy="31" r="14" fill="none" stroke="#FFFFFF" strokeOpacity={0.16} strokeWidth={1} strokeDasharray="3,3" />
+              <Circle cx="152" cy="31" r="7" fill="none" stroke="#FFFFFF" strokeOpacity={0.22} strokeWidth={0.9} />
               <Polygon points="152,4.5 149,9 155,9" fill="#EF4444" />
               <Polygon points="152,57.5 149,53 155,53" fill="#EF4444" />
               <Polygon points="125.5,31 130,28 130,34" fill="#EF4444" />

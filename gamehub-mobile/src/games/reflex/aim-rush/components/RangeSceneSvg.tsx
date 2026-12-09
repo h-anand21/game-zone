@@ -7,10 +7,8 @@
 
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
-  Defs,
-  LinearGradient as SvgLinearGradient,
-  Stop,
   Rect,
   Path,
   Ellipse,
@@ -19,15 +17,13 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { BOTTLE_PALETTES, RANGE_THEMES } from '../themes';
-import type { BlitzGameState, BottleKind, BottleTarget } from '../types';
+import type { BlitzGameState, BottleTarget } from '../types';
 
 interface RangeSceneSvgProps {
   state: BlitzGameState;
   width: number;
   height: number;
 }
-
-const BOTTLE_KINDS: BottleKind[] = ['crimson', 'gold', 'emerald', 'nitro', 'decoy'];
 
 function buildBottleSilhouettePath(scale = 1): string {
   const s = scale;
@@ -58,15 +54,24 @@ const BottleGlyph: React.FC<{ bottle: BottleTarget }> = React.memo(({ bottle }) 
   return (
     <G transform={`translate(${bottle.x.toFixed(1)}, ${bottle.yBase.toFixed(1)})`}>
       {/* Soft warm caustic shadow + crisp table contact shadow */}
-      <Ellipse cx={4 * s} cy={3 * s} rx={16 * s} ry={4.2 * s} fill="rgba(28, 12, 2, 0.42)" />
-      <Ellipse cx={1.5 * s} cy={1.8 * s} rx={10.5 * s} ry={2.8 * s} fill="rgba(127, 29, 29, 0.35)" />
+      <Ellipse cx={4 * s} cy={3 * s} rx={16 * s} ry={4.2 * s} fill="#1C0C02" fillOpacity={0.42} />
+      <Ellipse cx={1.5 * s} cy={1.8 * s} rx={10.5 * s} ry={2.8 * s} fill="#7F1D1D" fillOpacity={0.35} />
 
-      {/* 3D Cylindrical Glass Gradient Fill (shared per kind in parent Defs) */}
+      {/* 3D Layered Glass Bottle (gradient-free for 60fps Android Skia) */}
       <Path
         d={bodyPath}
-        fill={`url(#btl-grad-${bottle.kind})`}
+        fill={pal.dark}
         stroke={pal.dark}
         strokeWidth={1.15}
+      />
+      <Path
+        d={`M ${(-10.5 * s).toFixed(1)} ${(-0.2 * s).toFixed(1)} L ${(-10.5 * s).toFixed(1)} ${(-35 * s).toFixed(1)} C ${(-10.5 * s).toFixed(1)} ${(-44 * s).toFixed(1)} ${(-4.5 * s).toFixed(1)} ${(-49 * s).toFixed(1)} ${(-4.1 * s).toFixed(1)} ${(-61 * s).toFixed(1)} L ${(-4.1 * s).toFixed(1)} ${(-70 * s).toFixed(1)} L ${(2.5 * s).toFixed(1)} ${(-70 * s).toFixed(1)} L ${(2.5 * s).toFixed(1)} ${(-61 * s).toFixed(1)} C ${(2.8 * s).toFixed(1)} ${(-49 * s).toFixed(1)} ${(8.6 * s).toFixed(1)} ${(-44 * s).toFixed(1)} ${(8.6 * s).toFixed(1)} ${(-35 * s).toFixed(1)} L ${(8.6 * s).toFixed(1)} ${(-0.2 * s).toFixed(1)} Q ${(-1 * s).toFixed(1)} ${(2.4 * s).toFixed(1)} ${(-10.5 * s).toFixed(1)} ${(-0.2 * s).toFixed(1)} Z`}
+        fill={pal.body}
+      />
+      <Path
+        d={`M ${(-4.8 * s).toFixed(1)} ${(-34 * s).toFixed(1)} L ${(-4.8 * s).toFixed(1)} ${(-3 * s).toFixed(1)} L ${(-1.5 * s).toFixed(1)} ${(-3 * s).toFixed(1)} L ${(-1.5 * s).toFixed(1)} ${(-34 * s).toFixed(1)} Z`}
+        fill={pal.highlight}
+        opacity={0.42}
       />
 
       {/* Base thick glass heel refraction */}
@@ -76,7 +81,8 @@ const BottleGlyph: React.FC<{ bottle: BottleTarget }> = React.memo(({ bottle }) 
         ).toFixed(1)} ${(-5 * s).toFixed(1)} L ${(11.2 * s).toFixed(1)} ${(-0.5 * s).toFixed(
           1
         )} Q 0 ${(2.6 * s).toFixed(1)} ${(-11.2 * s).toFixed(1)} ${(-0.5 * s).toFixed(1)} Z`}
-        fill="rgba(255, 255, 255, 0.16)"
+        fill="#FFFFFF"
+        fillOpacity={0.16}
       />
 
       {/* Crisp Left Cylindrical Glass Reflection Bar + Shoulder Curved Specular */}
@@ -276,44 +282,21 @@ export const RangeSceneSvg: React.FC<RangeSceneSvgProps> = React.memo(
 
     return (
       <View style={[styles.wrap, { width, height }]} pointerEvents="none">
-        <Svg width={width} height={height}>
-          <Defs>
-            <SvgLinearGradient id="bs-sky" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={theme.skyColors[0]} />
-              <Stop offset="58%" stopColor={theme.skyColors[1]} />
-              <Stop offset="100%" stopColor={theme.skyColors[2]} />
-            </SvgLinearGradient>
-
-            <SvgLinearGradient id="bs-ground" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={theme.groundColors[0]} />
-              <Stop offset="38%" stopColor={theme.groundColors[1]} />
-              <Stop offset="100%" stopColor={theme.groundColors[2]} />
-            </SvgLinearGradient>
-
-            <SvgLinearGradient id="bs-table-top" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor="#D99B66" />
-              <Stop offset="55%" stopColor={theme.tableTop} />
-              <Stop offset="100%" stopColor={theme.tableEdge} />
-            </SvgLinearGradient>
-
-            {BOTTLE_KINDS.map((kind) => {
-              const p = BOTTLE_PALETTES[kind];
-              return (
-                <SvgLinearGradient key={kind} id={`btl-grad-${kind}`} x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0%" stopColor={p.dark} />
-                  <Stop offset="26%" stopColor={p.body} />
-                  <Stop offset="48%" stopColor={p.highlight} />
-                  <Stop offset="66%" stopColor={p.body} />
-                  <Stop offset="100%" stopColor={p.dark} />
-                </SvgLinearGradient>
-              );
-            })}
-          </Defs>
-
-          {/* LAYER 0: Desert Sky Gradient & Volumetric Cloud Banks */}
-          <Rect x={0} y={0} width={width} height={height} fill="url(#bs-sky)" />
+        {/* Hardware-accelerated native Desert Sky Gradient behind transparent Svg */}
+        <LinearGradient
+          colors={theme.skyColors}
+          style={styles.fillLayer}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+        />
+        <Svg width={width} height={height} style={styles.fillLayer}>
+          {/* LAYER 0: Volumetric Cloud Banks */}
           <G transform={`translate(${skyShiftX.toFixed(1)}, ${(-effAimY * 0.14).toFixed(1)})`}>
-            <Path d={sceneryPaths.topCloud} fill={theme.cloudColor} opacity={0.94} />
+            <Path
+              d={sceneryPaths.topCloud}
+              fill={theme.cloudColor}
+              opacity={state.themeId === 'midnight_yard' ? 0.28 : 0.94}
+            />
             <Path d={sceneryPaths.cloudUnderside} fill="#CBD5E1" opacity={0.42} />
           </G>
 
@@ -371,14 +354,31 @@ export const RangeSceneSvg: React.FC<RangeSceneSvgProps> = React.memo(
             y={horizonY}
             width={width}
             height={Math.max(160, height - horizonY + 120)}
-            fill="url(#bs-ground)"
+            fill={theme.groundColors[1]}
+          />
+          <Rect
+            x={0}
+            y={horizonY}
+            width={width}
+            height={36}
+            fill={theme.groundColors[0]}
+            opacity={0.78}
+          />
+          <Rect
+            x={0}
+            y={height - 135}
+            width={width}
+            height={255}
+            fill={theme.groundColors[2]}
+            opacity={0.72}
           />
           <G transform={`translate(${(cx + floorShiftX).toFixed(1)}, ${horizonY.toFixed(1)})`}>
             {/* Distant canyon dust haze strip & shaded dune bands */}
-            <Rect x={-480} y={-2} width={960} height={14} fill="rgba(254, 243, 199, 0.25)" />
+            <Rect x={-480} y={-2} width={960} height={14} fill="#FEF3C7" fillOpacity={0.25} />
             <Path
               d="M -460 44 Q -240 24 -30 46 Q 170 64 460 36 L 460 66 Q 150 86 -70 64 Q -280 50 -460 68 Z"
-              fill="rgba(146, 64, 14, 0.22)"
+              fill="#92400E"
+              fillOpacity={0.22}
             />
 
             {/* Scattered Canyon Rocks & Desert Gravel Clusters */}
@@ -450,7 +450,8 @@ export const RangeSceneSvg: React.FC<RangeSceneSvgProps> = React.memo(
                       cy={shelf.yTop + 72}
                       rx={halfW * 0.96}
                       ry={15}
-                      fill="rgba(28, 12, 2, 0.38)"
+                      fill="#1C0C02"
+                      fillOpacity={0.38}
                     />
                   )}
 
@@ -515,7 +516,7 @@ export const RangeSceneSvg: React.FC<RangeSceneSvgProps> = React.memo(
                     )} L ${rightX.toFixed(1)} ${(shelf.yTop + 7).toFixed(1)} L ${leftX.toFixed(
                       1
                     )} ${(shelf.yTop + 7).toFixed(1)} Z`}
-                    fill="url(#bs-table-top)"
+                    fill={theme.tableTop}
                     stroke={theme.tableLegs}
                     strokeWidth={1.1}
                   />
@@ -588,5 +589,12 @@ RangeSceneSvg.displayName = 'RangeSceneSvg';
 const styles = StyleSheet.create({
   wrap: {
     overflow: 'hidden',
+  },
+  fillLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
 });

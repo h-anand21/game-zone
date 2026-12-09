@@ -11,7 +11,6 @@ import { View, StyleSheet } from 'react-native';
 import Svg, {
   Defs,
   LinearGradient as SvgLinearGradient,
-  RadialGradient,
   Stop,
   Circle,
   Rect,
@@ -240,7 +239,8 @@ const StaticScopeHousing: React.FC<{
         cy={cy}
         r={rIn - 1.5}
         fill="none"
-        stroke="rgba(9, 9, 11, 0.28)"
+        stroke="#09090B"
+        strokeOpacity={0.28}
         strokeWidth={4}
       />
       <Path
@@ -248,7 +248,8 @@ const StaticScopeHousing: React.FC<{
           1
         )} A ${rIn} ${rIn} 0 0 1 ${(cx + rIn * 0.86).toFixed(1)} ${(cy - rIn * 0.14).toFixed(1)}`}
         fill="none"
-        stroke="rgba(255, 255, 255, 0.48)"
+        stroke="#FFFFFF"
+        strokeOpacity={0.48}
         strokeWidth={3.4}
         strokeLinecap="round"
       />
@@ -260,7 +261,8 @@ const StaticScopeHousing: React.FC<{
           y1={cy}
           x2={cx + rIn - 2}
           y2={cy}
-          stroke="rgba(15, 23, 42, 0.78)"
+          stroke="#0F172A"
+          strokeOpacity={0.78}
           strokeWidth={1.1}
         />
         <Line
@@ -268,7 +270,8 @@ const StaticScopeHousing: React.FC<{
           y1={cy - rIn + 2}
           x2={cx}
           y2={cy + rIn - 2}
-          stroke="rgba(15, 23, 42, 0.78)"
+          stroke="#0F172A"
+          strokeOpacity={0.78}
           strokeWidth={1.1}
         />
         {/* Outer Heavy Black Post Accents & Crimson Tips */}
@@ -370,7 +373,8 @@ const StaticScopeHousing: React.FC<{
           rOut * 0.92
         ).toFixed(1)}`}
         fill="none"
-        stroke="rgba(255, 255, 255, 0.42)"
+        stroke="#FFFFFF"
+        strokeOpacity={0.42}
         strokeWidth={2.2}
         strokeLinecap="round"
       />
@@ -411,7 +415,7 @@ const StaticScopeHousing: React.FC<{
             <Rect x={-13} y={2} width={26} height={3} fill={skin.scopeInnerTrim} />
             {/* Main knurled cylindrical dial drum */}
             <Rect x={-16} y={-13} width={32} height={14} rx={3.5} fill="#27272A" stroke="#09090B" strokeWidth={1.6} />
-            <Rect x={-14} y={-12} width={8} height={12} rx={1.5} fill="rgba(255,255,255,0.14)" />
+            <Rect x={-14} y={-12} width={8} height={12} rx={1.5} fill="#FFFFFF" fillOpacity={0.14} />
             {/* Knurled grip ribs */}
             <Line x1={-11} y1={-12} x2={-11} y2={0} stroke="#09090B" strokeWidth={1.8} />
             <Line x1={-5.5} y1={-12} x2={-5.5} y2={0} stroke="#52525B" strokeWidth={1.8} />
@@ -453,13 +457,6 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
       <View style={[styles.wrap, { width, height }]} pointerEvents="none">
         <Svg width={width} height={height}>
           <Defs>
-            <SvgLinearGradient id="sc-ring" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0%" stopColor="#52525B" />
-              <Stop offset="32%" stopColor={skin.scopeOuter} />
-              <Stop offset="70%" stopColor="#09090B" />
-              <Stop offset="100%" stopColor="#3F3F46" />
-            </SvgLinearGradient>
-
             <SvgLinearGradient id="sc-barrel" x1="0" y1="0" x2="1" y2="0">
               <Stop offset="0%" stopColor="#09090B" />
               <Stop offset="38%" stopColor={skin.barrelRail} />
@@ -472,24 +469,20 @@ export const ScopeReticleLayer: React.FC<ScopeReticleLayerProps> = React.memo(
               <Stop offset="42%" stopColor={skin.stockWood} />
               <Stop offset="100%" stopColor="#5C2D0C" />
             </SvgLinearGradient>
-
-            <RadialGradient id="sc-flash" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={1} />
-              <Stop offset="45%" stopColor="#FEF08A" stopOpacity={0.9} />
-              <Stop offset="100%" stopColor="#F97316" stopOpacity={0} />
-            </RadialGradient>
           </Defs>
 
           {/* 1. First-Person Perspective Sniper Rifle & Shooter Hands */}
           <G transform={`translate(0, ${kickY.toFixed(1)})`}>
             {muzzleFlashMs > 0 && (
               <G transform={`translate(${cx.toFixed(1)}, ${muzzleTipY.toFixed(1)})`}>
-                <Circle cx={0} cy={0} r={34} fill="url(#sc-flash)" opacity={0.92} />
+                <Circle cx={0} cy={0} r={34} fill="#F97316" opacity={0.28} />
+                <Circle cx={0} cy={0} r={21} fill="#FEF08A" opacity={0.58} />
                 <Polygon
                   points="0,-28 6,-8 26,-10 9,4 18,22 0,9 -18,22 -9,4 -26,-10 -6,-8"
                   fill="#FEF9C3"
-                  opacity={0.86}
+                  opacity={0.9}
                 />
+                <Circle cx={0} cy={0} r={8} fill="#FFFFFF" opacity={0.96} />
               </G>
             )}
             <StaticRifleAndHands width={width} height={height} skinId={skinId} />
