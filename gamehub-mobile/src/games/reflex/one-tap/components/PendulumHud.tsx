@@ -1,22 +1,15 @@
 // ============================================================
 // Rope Bottle Shot — Screenshot-Matched HUD Overlay
 // Features lower-left golden swallowtail "0/8" target ribbon,
-// center vertical bullet cartridge + bold crimson "x9" counter,
-// and compact dark top utility controls.
+// center vertical bullet cartridge + bold crimson "X9" counter,
+// and compact dark corner utility controls leaving ropes clear.
 // ============================================================
 
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import Svg, {
-  Defs,
-  LinearGradient as SvgLinearGradient,
-  Stop,
-  Polygon,
-  Path,
-  Rect,
-} from 'react-native-svg';
+import Svg, { Polygon, Path, Rect } from 'react-native-svg';
 import { GALLERY_THEMES } from '../themes';
 import type { GalleryThemeId } from '../types';
 
@@ -39,26 +32,17 @@ interface PendulumHudProps {
 
 const VerticalAmmoCartridge: React.FC = React.memo(() => (
   <Svg width={24} height={42} viewBox="0 0 24 42">
-    <Defs>
-      <SvgLinearGradient id="am-tip" x1="0" y1="0" x2="1" y2="0">
-        <Stop offset="0%" stopColor="#92400E" />
-        <Stop offset="40%" stopColor="#F59E0B" />
-        <Stop offset="65%" stopColor="#FEF08A" />
-        <Stop offset="100%" stopColor="#78350F" />
-      </SvgLinearGradient>
-      <SvgLinearGradient id="am-case" x1="0" y1="0" x2="1" y2="0">
-        <Stop offset="0%" stopColor="#B45309" />
-        <Stop offset="38%" stopColor="#FACC15" />
-        <Stop offset="62%" stopColor="#FEF9C3" />
-        <Stop offset="100%" stopColor="#78350F" />
-      </SvgLinearGradient>
-    </Defs>
-    {/* Copper Bullet Ogive Tip */}
+    {/* Solid metallic copper ogive bullet tip (zero gradient shaders) */}
     <Path
       d="M 6.2 15 L 6.2 11 C 6.2 6 9 2.5 12 1.2 C 15 2.5 17.8 6 17.8 11 L 17.8 15 Z"
-      fill="url(#am-tip)"
+      fill="#D97706"
       stroke="#451A03"
       strokeWidth={0.9}
+    />
+    <Path
+      d="M 8.6 14.5 L 8.6 10.6 C 8.6 7 10.2 4.2 12 2.4 C 11 5.2 10.6 8 10.6 14.5 Z"
+      fill="#FEF08A"
+      opacity={0.78}
     />
     {/* Brass Shell Body */}
     <Rect
@@ -67,10 +51,12 @@ const VerticalAmmoCartridge: React.FC = React.memo(() => (
       width="12.8"
       height="21"
       rx={1}
-      fill="url(#am-case)"
+      fill="#EAB308"
       stroke="#451A03"
       strokeWidth={0.9}
     />
+    <Rect x="7.8" y="15.4" width="2.8" height="19.2" rx={0.8} fill="#FEF9C3" opacity={0.72} />
+    <Rect x="15.2" y="15.4" width="2.4" height="19.2" rx={0.8} fill="#92400E" opacity={0.55} />
     {/* Extractor Groove & Base Rim */}
     <Rect x="6.8" y="35.5" width="10.4" height="2" fill="#451A03" />
     <Rect
@@ -111,7 +97,7 @@ export const PendulumHud: React.FC<PendulumHudProps> = React.memo(
 
     return (
       <View style={styles.overlay} pointerEvents="box-none">
-        {/* 1. COMPACT TOP BAR */}
+        {/* 1. COMPACT CORNER TOP BAR (Top-center remains open for converging rope fan) */}
         <View
           pointerEvents="box-none"
           style={[styles.topRow, { paddingTop: Math.max(10, insets.top + 4) }]}
@@ -131,11 +117,11 @@ export const PendulumHud: React.FC<PendulumHudProps> = React.memo(
             >
               <Text style={styles.stageText}>STAGE {stageNumber}</Text>
             </Pressable>
-          </View>
 
-          <View style={styles.scoreChip} pointerEvents="none">
-            <Text style={styles.scoreVal}>{score.toLocaleString()}</Text>
-            {streak >= 2 && <Text style={styles.streakVal}>{streak}×</Text>}
+            <View style={styles.scoreChip} pointerEvents="none">
+              <Text style={styles.scoreVal}>{score.toLocaleString()}</Text>
+              {streak >= 2 && <Text style={styles.streakVal}>{streak}×</Text>}
+            </View>
           </View>
 
           <View style={styles.group}>
@@ -162,10 +148,10 @@ export const PendulumHud: React.FC<PendulumHudProps> = React.memo(
           </View>
         </View>
 
-        {/* 2. AMMO COUNTER ABOVE PISTOL ("Bullet + X9" exactly like screenshots) */}
+        {/* 2. AMMO COUNTER ABOVE PISTOL ("Bullet + X9" centered in void pocket) */}
         <View
           pointerEvents="none"
-          style={[styles.ammoAnchor, { top: Math.round(screenHeight * 0.565) }]}
+          style={[styles.ammoAnchor, { top: Math.round(screenHeight * 0.56) }]}
         >
           <VerticalAmmoCartridge />
           <Text style={[styles.ammoCountText, isLowAmmo && styles.ammoLow]}>
@@ -173,12 +159,12 @@ export const PendulumHud: React.FC<PendulumHudProps> = React.memo(
           </Text>
         </View>
 
-        {/* 3. BOTTOM-LEFT GOLDEN SWALLOWTAIL RIBBON ("0/8" matching screenshots) */}
+        {/* 3. LOWER-LEFT GOLDEN SWALLOWTAIL RIBBON ("0/8" beside pistol barrel) */}
         <View
           pointerEvents="none"
           style={[
             styles.ribbonWrap,
-            { bottom: Math.max(115, screenHeight * 0.21) },
+            { top: Math.round(screenHeight * 0.64) },
           ]}
         >
           <Svg width={116} height={48} viewBox="0 0 116 48">
@@ -196,14 +182,14 @@ export const PendulumHud: React.FC<PendulumHudProps> = React.memo(
           </View>
         </View>
 
-        {/* 4. STAGE 1 ONBOARDING HINT (Fades out automatically after first shot) */}
+        {/* 4. STAGE 1 ONBOARDING HINT (Clear bottom margin, never overlaps bottles/ropes) */}
         {stageNumber === 1 && shotsFired === 0 && (
           <View
             pointerEvents="none"
-            style={[styles.hintWrap, { top: Math.round(screenHeight * 0.455) }]}
+            style={[styles.hintWrap, { bottom: Math.max(20, insets.bottom + 14) }]}
           >
             <View style={styles.hintPill}>
-              <Text style={styles.hintText}>Tap Anywhere When Bottle Crosses Center</Text>
+              <Text style={styles.hintText}>Tap Anywhere When Bottle Enters Crosshair</Text>
             </View>
           </View>
         )}
@@ -231,65 +217,67 @@ const styles = StyleSheet.create({
   group: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
   },
   circleBtn: {
-    width: 35,
-    height: 35,
-    borderRadius: 17.5,
-    backgroundColor: 'rgba(24, 24, 27, 0.78)',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(20, 20, 24, 0.85)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   stagePill: {
-    backgroundColor: 'rgba(24, 24, 27, 0.82)',
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(20, 20, 24, 0.88)',
+    paddingHorizontal: 9,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: 'rgba(250, 204, 21, 0.45)',
   },
   stageText: {
     color: '#FEF9C3',
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '900',
-    letterSpacing: 0.7,
+    letterSpacing: 0.6,
   },
   scoreChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(24, 24, 27, 0.72)',
-    paddingHorizontal: 10,
+    gap: 4,
+    backgroundColor: 'rgba(20, 20, 24, 0.85)',
+    paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   scoreVal: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '900',
   },
   streakVal: {
     color: '#FACC15',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '900',
   },
   coinPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(24, 24, 27, 0.82)',
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 14,
+    backgroundColor: 'rgba(20, 20, 24, 0.88)',
+    paddingHorizontal: 8,
+    paddingVertical: 5.5,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: 'rgba(250, 204, 21, 0.4)',
   },
   coinText: {
     color: '#FEF9C3',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '800',
   },
   ammoAnchor: {
@@ -303,11 +291,11 @@ const styles = StyleSheet.create({
   },
   ammoCountText: {
     color: '#DC2626',
-    fontSize: 29,
+    fontSize: 30,
     fontWeight: '900',
     letterSpacing: 1,
     textShadowColor: '#000000',
-    textShadowOffset: { width: 1, height: 1 },
+    textShadowOffset: { width: 1.5, height: 1.5 },
     textShadowRadius: 3,
   },
   ammoLow: {
@@ -345,9 +333,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   hintPill: {
-    backgroundColor: 'rgba(24, 24, 27, 0.82)',
+    backgroundColor: 'rgba(20, 20, 24, 0.88)',
     paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(250, 204, 21, 0.45)',
