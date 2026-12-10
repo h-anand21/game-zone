@@ -41,7 +41,7 @@ const GAME_ICON_MAP: Record<string, IconMapping> = {
   'one-tap': { name: 'pistol', tint: '#F59E0B' },
   'dont-tap-wrong': { name: 'run-fast', tint: '#06B6D4' },
   'reaction-fire': { name: 'knife-military', tint: '#10B981' },
-  'stack-master': { name: 'layers-triple', tint: '#FBBF24' },
+  'stack-master': { name: 'chess-rook', tint: '#38BDF8' },
   'perfect-hit': { name: 'orbit', tint: '#BEF264' },
   // Arcade
   snake: { name: 'snake', tint: '#A855F7' },

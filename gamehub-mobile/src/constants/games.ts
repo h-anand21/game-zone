@@ -103,11 +103,11 @@ export const GAME_REGISTRY: GameConfig[] = [
     saveSupport: 'background', description: 'Sneak through 2.5D warehouses & ambush guards for Diamonds',
   },
   {
-    id: 'stack-master', name: 'Stack Master', category: 'reflex',
+    id: 'stack-master', name: 'Tower War - Tactical Conquest', category: 'reflex',
     offline: true, multiplayer: false, route: '/games/stack-master',
-    icon: '📦', status: 'available', gameVersion: '1.0.0', scoreVersion: 'v1',
-    validation: { maxScore: 50000, minDuration: 5, maxDuration: 300 },
-    saveSupport: 'none', description: 'Stack blocks with precision',
+    icon: '🏰', status: 'available', gameVersion: '2.0.0', scoreVersion: 'v2',
+    validation: { maxScore: 999999999, minDuration: 2, maxDuration: 14400 },
+    saveSupport: 'full', description: 'Draw & cut tactical lanes across 3D barracks, tank factories & watchtowers to conquer every map!',
   },
   {
     id: 'perfect-hit', name: 'Helix Jump 3D', category: 'reflex',

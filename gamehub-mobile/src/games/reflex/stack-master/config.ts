@@ -1,12 +1,12 @@
 // ============================================================
-// GameHub — Stack Master Config
+// GameHub — Tower War - Tactical Conquest Config (stack-master slot)
 // ============================================================
 
 import type { GameConfig } from '@/constants/types';
 
 export const STACK_MASTER_CONFIG: GameConfig = {
   id: 'stack-master',
-  name: 'Stack Master',
+  name: 'Tower War - Tactical Conquest',
   category: 'reflex',
   offline: true,
   multiplayer: false,
@@ -16,10 +16,11 @@ export const STACK_MASTER_CONFIG: GameConfig = {
   gameVersion: '2.0.0',
   scoreVersion: 'v2',
   validation: {
-    maxScore: 10000,
-    minDuration: 3,
-    maxDuration: 1800,
+    maxScore: 999999999,
+    minDuration: 2,
+    maxDuration: 14400,
   },
   saveSupport: 'full',
-  description: 'Precision 3D fantasy stacking arcade. Time your drops, slice the overhangs, and climb the skylands spires!',
+  description:
+    'Swipe to link barracks, tank factories, watchtowers & rocket batteries. Cut enemy lanes and conquer the 3D battlefield!',
 };

@@ -1,162 +1,209 @@
 // ============================================================
-// STACK MASTER — Core TypeScript Types & Models
+// Tower War - Tactical Conquest — Core Types & Save Schema
 // ============================================================
 
-export type ScreenId =
-  | 'splash'
-  | 'intro'
-  | 'home'
-  | 'mode-select'
-  | 'tutorial'
-  | 'tower-themes'
-  | 'gameplay'
-  | 'pause'
-  | 'results'
-  | 'personal-best'
-  | 'stats'
-  | 'daily-challenge'
-  | 'collection'
-  | 'profile'
-  | 'settings'
-  | 'run-breakdown';
+export type FactionId = 'blue' | 'red' | 'green' | 'yellow' | 'neutral';
 
-export type GameMode = 'classic' | 'zen' | 'rush' | 'precision' | 'daily';
+export type TowerKind = 'tower' | 'factory' | 'watchtower' | 'artillery';
 
-export interface TowerBlock {
-  id: number;
-  x: number; // Percentage 0 - 100
-  width: number; // Percentage 0 - 100
-  y: number; // Layer index (0 is base)
-  color: string;
-  isPerfect?: boolean;
+export type BiomeId = 'forest' | 'desert' | 'snow' | 'cavern';
+
+export type ArmorySkinId =
+  | 'classic_steel'
+  | 'desert_camo'
+  | 'arctic_ops'
+  | 'obsidian_elite';
+
+export type UnitKind = 'soldier' | 'tank';
+
+export type ObstacleKind = 'trees' | 'crates' | 'ice' | 'goldPile';
+
+export type BattleSpeed = 1 | 2 | 3;
+
+export type BattleOutcome = 'playing' | 'won' | 'lost';
+
+export interface Vec2 {
+  x: number;
+  y: number;
 }
 
-export interface FallingPiece {
+export interface TowerNode {
   id: string;
   x: number;
-  width: number;
   y: number;
+  faction: FactionId;
+  kind: TowerKind;
+  troops: number;
+  maxTroops: number;
+  tier: 1 | 2 | 3;
+  spawnAccumMs: number;
+  shootCooldownMs: number;
+  smokeAccumMs: number;
+  captureFlashMs: number;
+  shieldMs: number;
+  rangeRadius: number; // Watchtower / Artillery firing radius
+}
+
+export interface ActiveLane {
+  id: string;
+  fromId: string;
+  toId: string;
+  faction: Exclude<FactionId, 'neutral'>;
+  sendAccumMs: number;
+  pulsePhase: number;
+}
+
+export interface MarchingUnit {
+  id: string;
+  laneId: string;
+  fromId: string;
+  toId: string;
+  faction: Exclude<FactionId, 'neutral'>;
+  kind: UnitKind;
+  hp: number;
+  maxHp: number;
+  power: number; // Siege weight on tower impact
+  progress: number; // 0..1 along lane segment
+  x: number;
+  y: number;
+  speedMult: number; // Surge boost when lane severed
+  walkPhase: number;
+}
+
+export interface MapObstacle {
+  id: string;
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  radius: number;
+  hp: number; // Only > 0 for destructible goldPile / cracked ice
+  maxHp: number;
+  alive: boolean;
+}
+
+export interface TracerShot {
+  id: string;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  faction: Exclude<FactionId, 'neutral'>;
+  ageMs: number;
+  durationMs: number;
+}
+
+export interface RocketProjectile {
+  id: string;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  faction: Exclude<FactionId, 'neutral'>;
+  progress: number; // 0..1 parabolic flight
+  damage: number;
+  splashRadius: number;
+}
+
+export interface VoxelBurstParticle {
+  id: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  vRot: number;
+  size: number;
   color: string;
-  direction: 'left' | 'right';
+  ageMs: number;
 }
 
-export interface PlacementResult {
-  type: 'perfect' | 'good' | 'miss';
-  survivingX: number;
-  survivingWidth: number;
-  cutX?: number;
-  cutWidth?: number;
-  cutDirection?: 'left' | 'right';
-  bonusPoints: number;
-}
-
-export interface RunRecord {
+export interface SmokePuffFx {
   id: string;
-  date: string;
-  mode: GameMode;
-  score: number;
-  height: number;
-  maxCombo: number;
-  perfectPlacements: number;
-  partialPlacements: number;
-  totalPlacements: number;
-  accuracy: number;
-  durationSeconds: number;
-  themeId: string;
-  isNewBest: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  ageMs: number;
 }
 
-export interface TowerTheme {
+export interface CutSlashFx {
   id: string;
-  name: string;
-  description: string;
-  icon: string;
-  primaryColor: string;
-  accentColor: string;
-  unlocked: boolean;
-  unlockRequirement: string;
-  bgKey: 'gameplay' | 'home' | 'sunrise';
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  ageMs: number;
 }
 
-export interface BlockCosmetic {
+export interface FloatingCallout {
   id: string;
-  name: string;
-  rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary';
-  description: string;
-  colors: [string, string];
-  unlocked: boolean;
-  unlockRequirement: string;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  ageMs: number;
 }
 
-export interface DailyMission {
-  id: string;
-  title: string;
-  description: string;
-  target: number;
-  progress: number;
-  rewardCoins: number;
-  completed: boolean;
-  claimed: boolean;
+export interface UpgradeLevels {
+  startTroops: number; // 0..5
+  spawnRate: number; // 0..5
+  marchSpeed: number; // 0..5
 }
 
-export interface AchievementItem {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  target: number;
-  current: number;
-  completed: boolean;
-  claimed: boolean;
-}
-
-export interface UserSettings {
-  sound: boolean;
-  music: boolean;
-  haptics: boolean;
-  assistMode: boolean;
-  reducedMotion: boolean;
-}
-
-export interface StackGameState {
-  // Currencies & Progression
+export interface PersistentTowerWarSave {
+  currentStage: number;
+  unlockedStage: number;
   coins: number;
-  crystals: number;
-  playerLevel: number;
-  playerXp: number;
-  playerTitle: string;
-
-  // Best Records
   bestScore: number;
-  bestHeight: number;
-  highestCombo: number;
-  totalRuns: number;
-  totalPlacements: number;
-  totalPerfects: number;
-  totalPlayTimeSeconds: number;
+  selectedSkin: ArmorySkinId;
+  unlockedSkins: ArmorySkinId[];
+  pinnedBiome: BiomeId | 'auto';
+  upgrades: UpgradeLevels;
+}
 
-  // Mode Records
-  modeBest: Record<GameMode, { score: number; height: number }>;
+export interface TowerWarState {
+  stageNumber: number;
+  stageTitle: string;
+  biome: BiomeId;
+  skinId: ArmorySkinId;
+  status: BattleOutcome;
+  speed: BattleSpeed;
 
-  // Unlocked content
-  selectedThemeId: string;
-  selectedCosmeticId: string;
-  unlockedThemes: string[];
-  unlockedCosmetics: string[];
+  towers: TowerNode[];
+  lanes: ActiveLane[];
+  units: MarchingUnit[];
+  obstacles: MapObstacle[];
+  tracers: TracerShot[];
+  rockets: RocketProjectile[];
+  particles: VoxelBurstParticle[];
+  smokePuffs: SmokePuffFx[];
+  cutSlashes: CutSlashFx[];
+  callouts: FloatingCallout[];
 
-  // Settings
-  settings: UserSettings;
+  // Commander Tactical Abilities
+  missileCharges: number;
+  shieldCharges: number;
+  targetingMissile: boolean;
 
-  // Onboarding
-  introCompleted: boolean;
+  // Counters & Timers
+  elapsedMs: number;
+  aiThinkAccumMs: number;
+  planeShadowProgress: number; // 0..1 sweeping jet shadow
+  shakeMs: number;
+  capturesCount: number;
+  unitsEliminated: number;
+  coinsEarnedThisStage: number;
+  score: number;
 
-  // Daily Challenge & Streak
-  dailyStreak: number;
-  lastDailyDate: string;
-  dailyChallengeCompleted: boolean;
+  // Player permanent bonus multipliers
+  startBonusTroops: number;
+  spawnRateMult: number;
+  marchSpeedMult: number;
 
-  // History & Missions
-  runHistory: RunRecord[];
-  missions: DailyMission[];
-  achievements: AchievementItem[];
+  // Gesture UI live preview
+  dragFromTowerId: string | null;
+  dragTargetTowerId: string | null;
+  dragCursor: Vec2 | null;
+  dragBlocked: boolean;
 }
