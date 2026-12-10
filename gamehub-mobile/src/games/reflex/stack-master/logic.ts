@@ -414,9 +414,15 @@ export function launchMissileStrike(
 /**
  * Computes normalized faction territory percentage (units + tower garrison) for HUD tug-of-war bar
  */
+export interface TerritorySegment {
+  faction: Exclude<FactionId, 'neutral'>;
+  share: number;
+  color: string;
+}
+
 export function computeTerritoryShares(
   state: TowerWarState
-): Array<{ faction: Exclude<FactionId, 'neutral'>; share: number; color: string }> {
+): TerritorySegment[] {
   const totals: Record<Exclude<FactionId, 'neutral'>, number> = {
     blue: 0,
     red: 0,
@@ -434,7 +440,7 @@ export function computeTerritoryShares(
   }
 
   const sum = totals.blue + totals.red + totals.green + totals.yellow || 1;
-  const order: Array<Exclude<FactionId, 'neutral'>> = ['blue', 'red', 'green', 'yellow'];
+  const order: Exclude<FactionId, 'neutral'>[] = ['blue', 'red', 'green', 'yellow'];
   return order
     .filter((f) => totals[f] > 0)
     .map((f) => ({
@@ -456,7 +462,7 @@ function runAiCommanderStep(
 ): ActiveLane[] {
   const towerMap = new Map(towers.map((t) => [t.id, t]));
   let nextLanes = [...lanes];
-  const factions: Array<Exclude<FactionId, 'neutral'>> = ['red', 'green', 'yellow'];
+  const factions: Exclude<FactionId, 'neutral'>[] = ['red', 'green', 'yellow'];
 
   for (const faction of factions) {
     const owned = towers.filter((t) => t.faction === faction);

@@ -445,7 +445,7 @@ function generateProceduralStage(
   }
 
   // Midfield tactical grid (Watchtowers, Factories & Neutral relays)
-  const midCoords: Array<[number, number]> = [
+  const midCoords: [number, number][] = [
     [180, 260],
     [70, 296],
     [290, 296],

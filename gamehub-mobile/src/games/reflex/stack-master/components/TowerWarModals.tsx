@@ -15,7 +15,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ARMORY_SKINS, BIOME_PALETTES } from '../themes';
 import type { ArmorySkinId, BiomeId, UpgradeLevels } from '../types';
 
-const BIOME_KEYS: Array<BiomeId | 'auto'> = ['auto', 'forest', 'desert', 'snow', 'cavern'];
+const BIOME_KEYS: (BiomeId | 'auto')[] = ['auto', 'forest', 'desert', 'snow', 'cavern'];
 const SKIN_KEYS: ArmorySkinId[] = [
   'classic_steel',
   'desert_camo',
@@ -104,12 +104,14 @@ interface TowerArmoryModalProps {
   onClose: () => void;
 }
 
-const UPGRADE_CARDS: Array<{
+interface UpgradeCardSpec {
   key: keyof UpgradeLevels;
   title: string;
   desc: string;
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-}> = [
+}
+
+const UPGRADE_CARDS: UpgradeCardSpec[] = [
   {
     key: 'startTroops',
     title: 'Stronghold Garrison',
