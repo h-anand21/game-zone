@@ -22,10 +22,9 @@ import Svg, {
 } from 'react-native-svg';
 import { WORLD_H, WORLD_W } from '../levels';
 import { ARMORY_SKINS, BIOME_PALETTES, FACTION_PALETTES } from '../themes';
+import type { ArmorySkinSpec, BiomePalette } from '../themes';
 import type {
   ActiveLane,
-  ArmorySkinSpec,
-  BiomePalette,
   MapObstacle,
   MarchingUnit,
   RocketProjectile,
